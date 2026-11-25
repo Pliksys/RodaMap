@@ -422,13 +422,31 @@ lint/format (ESLint + Prettier), CI de GitHub Actions (tests core + backend), `.
 - Ajustes: dificultad de simulación, bajadas, suavizado de potencia (3 s).
 - Tests de codecs FTMS/HRS con tramas reales capturadas.
 
-### Fase 3 — Entrenos y FIT
-- Parsers `.zwo`, `.erg`, `.mrc`, `.fit` + biblioteca de entrenos.
-- WorkoutEngine + ERG + gráfica (bloques, objetivo vs real), bloque actual y restantes.
-- Combinable con modo Ruta. Opción de saltar/alargar bloque, ajuste de intensidad ±%.
+### Fase 3 — Entrenos, FIT y afinado de la sesión
+Alcance acordado con el usuario:
+- Parsers `.zwo`, `.erg`, `.mrc`, `.fit` (TrainingPeaks) + biblioteca de entrenos.
+- WorkoutEngine + ERG: gráfica (bloques, objetivo vs real), bloque actual, restante de
+  bloque y total; saltar bloque y ajuste de intensidad ±%.
+- **Tres formas de rodar un entreno**:
+  1. **Entreno + ruta** (como Zwift): el entreno fija los vatios en ERG y se avanza por la
+     ruta con la velocidad virtual; la ruta se repite en modo circuito hasta acabar el entreno.
+  2. **Ruta automática desde mi ubicación** (si se mantiene viable): GPS sólo para el punto
+     de partida; circuito generado con BRouter (`engineMode=4`, `roundTripDistance` ≈ radio:
+     la ruta sale ~5,5–6× más larga → se calibra con un segundo intento) y botón "otra ruta"
+     variando `direction`.
+  3. **Solo entreno, sin mapa**: gráfica a pantalla grande; distancia/velocidad virtuales
+     sin GPS en el .fit.
+- **Modo de ruta al empezar**: *Hasta el final* (termina en meta) o *Circuito* (al pasar
+  por el final vuelve al inicio, sea circular o no; termina al pulsar Terminar). Contador de
+  vueltas, perfil por vuelta y una vuelta = un *lap* en el .fit.
+- **Pausa automática con pantalla de resumen**: se pausa si la velocidad virtual llega a 0
+  o tras **10 s sin potencia** (configurable); **se reanuda sola** al volver a pedalear
+  (umbral ~20 W o cadencia > 0). La pantalla muestra tiempo, distancia, desnivel, vueltas,
+  potencia media/máx/NP, pulso medio/máx, cadencia, kJ/kcal y velocidad media, con
+  *Seguir* y *Terminar* (Guardar/Descartar). En un entreno, el bloque no avanza en pausa.
 - Importar rutas TCX y FIT.
-- Generación del `.fit` de actividad + historial de actividades + exportar/compartir.
-- Tests: parsers de entrenos y generación FIT (round-trip).
+- Generación del `.fit` de actividad + historial + exportar/compartir.
+- Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
 
 ### Fase 4 — Sincronización con Garmin
 - Backend FastAPI con proveedor `garminconnect` aislado, login con MFA, subida de .fit.
