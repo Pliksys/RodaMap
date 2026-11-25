@@ -1,0 +1,22 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+dist/
+
+# Expo
+.expo/
+apps/mobile/android/
+apps/mobile/ios/
+apps/mobile/expo-env.d.ts
+apps/mobile/*.apk
+apps/mobile/*.aab
+web-build/
+
+# Python
+__pycache__/
+.venv/
+.pytest_cache/

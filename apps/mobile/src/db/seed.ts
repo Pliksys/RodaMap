@@ -1,0 +1,42 @@
+import type { SQLiteDatabase } from 'expo-sqlite';
+import { processRoute } from '@mapride/core';
+import builtinRoutes from '../data/builtin-routes.json';
+import { hashString } from '../util/id';
+import { upsertRoute, type RouteCategory } from './routes';
+import { getSetting, setSetting } from './settings';
+
+interface BuiltinRoute {
+  id: string;
+  name: string;
+  category: RouteCategory;
+  region: string;
+  description: string;
+  source: string;
+  points: [number, number, number | null][];
+}
+
+const ROUTES = builtinRoutes as BuiltinRoute[];
+const VERSION_KEY = 'builtinRoutesVersion';
+
+/** Inserta/actualiza las rutas precargadas cuando cambia el paquete de datos. */
+export async function seedBuiltinRoutes(db: SQLiteDatabase): Promise<void> {
+  const version = hashString(JSON.stringify(ROUTES));
+  if ((await getSetting<string>(db, VERSION_KEY)) === version) return;
+  await db.withTransactionAsync(async () => {
+    await db.runAsync("DELETE FROM routes WHERE origin = 'builtin'");
+    for (const r of ROUTES) {
+      const data = processRoute(r.points.map(([lat, lon, ele]) => ({ lat, lon, ele: ele ?? undefined })));
+      await upsertRoute(db, {
+        id: `builtin:${r.id}`,
+        name: r.name,
+        category: r.category,
+        region: r.region,
+        description: r.description,
+        origin: 'builtin',
+        sourceNote: r.source,
+        data,
+      });
+    }
+  });
+  await setSetting(db, VERSION_KEY, version);
+}
