@@ -86,14 +86,29 @@ export default function RouteDetailScreen() {
           <Text style={styles.warning}>Este archivo no trae elevación: la ruta será llana.</Text>
         )}
 
-        <Button
-          title={trainerReady ? 'Rodar' : 'Rodar con simulador'}
-          onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id } })}
-        />
-        <Text style={styles.hint}>
-          Rodillo: {trainerReady ? devices.saved.trainer!.name : devices.saved.trainer ? `${devices.saved.trainer.name} (no conectado)` : 'simulador'}
-          {' · '}Pulso: {hrReady ? devices.saved.hr!.name : devices.saved.hr ? `${devices.saved.hr.name} (no conectado)` : trainerReady ? '—' : 'simulado'}
-        </Text>
+        {devices.saved.trainer ? (
+          <>
+            <Button title="Rodar" onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id } })} />
+            <Text style={styles.hint}>
+              Rodillo: {devices.saved.trainer.name}
+              {trainerReady ? ' (conectado)' : ' (no conectado: se esperará a que conecte)'}
+              {' · '}Pulso: {hrReady ? devices.saved.hr!.name : devices.saved.hr ? `${devices.saved.hr.name} (no conectado)` : '—'}
+            </Text>
+            <Button
+              title="Rodar con simulador"
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id, sim: '1' } })}
+            />
+          </>
+        ) : (
+          <>
+            <Button
+              title="Rodar con simulador"
+              onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id, sim: '1' } })}
+            />
+            <Text style={styles.hint}>Sin rodillo emparejado: los vatios los genera el simulador.</Text>
+          </>
+        )}
         <Button title="Dispositivos" variant="secondary" onPress={() => router.push('/devices')} />
 
         {route.sourceNote ? <Text style={styles.source}>{route.sourceNote}</Text> : null}

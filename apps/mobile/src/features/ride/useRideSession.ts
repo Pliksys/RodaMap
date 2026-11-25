@@ -27,8 +27,11 @@ const BEARING_TAU_S = 1.2;
 export type TrainerControlMode = 'simulation' | 'erg';
 
 export interface TrainerStatus {
-  /** De dónde sale la potencia. */
-  source: 'trainer' | 'simulator';
+  /**
+   * De dónde sale la potencia: rodillo real, simulador, o 'waiting' si se
+   * espera un rodillo guardado que aún no está conectado (no se inventan vatios).
+   */
+  source: 'trainer' | 'simulator' | 'waiting';
   name: string | null;
   canErg: boolean;
   canSimulate: boolean;
@@ -66,6 +69,8 @@ export function useRideSession(
   route: ProcessedRoute,
   settings: AppSettings,
   mapRef: RefObject<RideMapHandle | null>,
+  /** true: usar el simulador aunque haya rodillo; false: esperar al rodillo guardado. */
+  useSimulator: boolean,
 ): RideSessionControls {
   const engine = useMemo(
     () =>
@@ -96,7 +101,7 @@ export function useRideSession(
   const [mode, setMode] = useState<TrainerControlMode>('simulation');
   const [ergTargetW, setErgTarget] = useState(() => Math.round(settings.ftpW * 0.65));
   const [trainer, setTrainerStatus] = useState<TrainerStatus>(() => ({
-    source: 'simulator',
+    source: useSimulator ? 'simulator' : 'waiting',
     name: null,
     canErg: false,
     canSimulate: false,
@@ -132,10 +137,15 @@ export function useRideSession(
       const riding = status === 'riding';
 
       // --- Fuentes de datos
-      const device = getTrainer();
+      const device = useSimulator ? null : getTrainer();
+      const waiting = !useSimulator && !device;
       let powerW: number | null;
       let cadenceRpm: number | null;
-      if (device) {
+      if (waiting) {
+        // Rodillo guardado pero no conectado: sin datos (no se avanza).
+        powerW = null;
+        cadenceRpm = null;
+      } else if (device) {
         const r = sensorHub.readings(now);
         powerW = r.powerW;
         cadenceRpm = r.cadenceRpm;
@@ -147,7 +157,7 @@ export function useRideSession(
         cadenceRpm = tr.cadenceRpm ?? null;
       }
       const sensorHr = sensorHub.get('heartRate', now);
-      const simulatedHr = device ? null : simHr.update(dt, powerW ?? 0).bpm;
+      const simulatedHr = useSimulator ? simHr.update(dt, powerW ?? 0).bpm : null;
       const heartRateBpm = sensorHr ?? simulatedHr;
 
       // --- Control del rodillo real
@@ -180,7 +190,7 @@ export function useRideSession(
       if (n % UI_EVERY_N_TICKS === 0 || snap.status !== status) {
         setSnapshot({ ...snap, powerW: shownPower });
         setTrainerStatus({
-          source: device ? 'trainer' : 'simulator',
+          source: device ? 'trainer' : waiting ? 'waiting' : 'simulator',
           name: device?.name ?? null,
           canErg: device ? device.capabilities.erg : true,
           canSimulate: device ? device.capabilities.simulation : true,
@@ -193,7 +203,7 @@ export function useRideSession(
       }
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [engine, simTrainer, simHr, mapRef]);
+  }, [engine, simTrainer, simHr, mapRef, useSimulator]);
 
   // Al salir, el rodillo vuelve a llano.
   useEffect(

@@ -16,6 +16,7 @@ import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
 import type { RideMapHandle } from '../../map/types';
 import { useSettings } from '../../state/settings';
+import { useDevices } from '../../state/devices';
 import { colors } from '../../theme';
 import { newId } from '../../util/id';
 import { MetricsBar } from './MetricsBar';
@@ -25,7 +26,7 @@ import { useRideSession } from './useRideSession';
 
 const PROFILE_HEIGHT = 96;
 
-export function RideView({ route }: { route: RouteRecord }) {
+export function RideView({ route, useSimulator }: { route: RouteRecord; useSimulator: boolean }) {
   useKeepAwake();
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
@@ -40,7 +41,8 @@ export function RideView({ route }: { route: RouteRecord }) {
     bottom: 10 + insets.bottom,
   };
   const mapRef = useRef<RideMapHandle>(null);
-  const session = useRideSession(route.data, settings, mapRef);
+  const session = useRideSession(route.data, settings, mapRef, useSimulator);
+  const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
 
@@ -146,11 +148,19 @@ export function RideView({ route }: { route: RouteRecord }) {
 
       <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
         <MetricsBar s={s} />
+        {session.trainer.source === 'waiting' ? (
+          <Text style={styles.warning}>
+            Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
+          </Text>
+        ) : null}
+        {session.trainer.source === 'simulator' ? (
+          <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text>
+        ) : null}
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
       </View>
 
       <View style={[styles.right, { right: edge.right, top: edge.top + 100 }]} pointerEvents="box-none">
-        {session.trainer.source === 'trainer' ? (
+        {session.trainer.source !== 'simulator' ? (
           <TrainerPanel
             status={session.trainer}
             difficultyPct={settings.trainerDifficultyPct}
@@ -218,6 +228,17 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     fontWeight: '600',
     fontSize: 12,
+  },
+  simBadge: {
+    alignSelf: 'center',
+    color: colors.text,
+    backgroundColor: colors.overlay,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 8,
+    fontWeight: '700',
+    fontSize: 11,
+    letterSpacing: 0.5,
   },
   paused: { color: colors.power, fontWeight: '800', textAlign: 'center', letterSpacing: 1 },
 });
