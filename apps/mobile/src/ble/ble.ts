@@ -89,6 +89,18 @@ export async function scan(
   };
 }
 
+/**
+ * Conecta y devuelve los UUID de servicio del dispositivo. Sirve para
+ * identificar aparatos que no anuncian sus servicios en el escaneo
+ * (muchos rodillos sólo anuncian su nombre).
+ */
+export async function probeServices(peripheralId: string): Promise<string[]> {
+  await ensureReady();
+  await BleManager.connect(peripheralId);
+  const info = await BleManager.retrieveServices(peripheralId);
+  return [...(info.services ?? []).map((s) => s.uuid), ...(info.serviceUUIDs ?? [])];
+}
+
 type ValueListener = (e: BleManagerDidUpdateValueForCharacteristicEvent) => void;
 type DisconnectListener = () => void;
 
