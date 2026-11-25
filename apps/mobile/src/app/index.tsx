@@ -9,7 +9,7 @@ import { pickAndImportRoute } from '../services/import-route';
 import { colors } from '../theme';
 
 type Filter = 'todas' | RouteCategory;
-const FILTERS: Filter[] = ['todas', 'puertos', 'valencia-alicante', 'triatlon', 'importadas'];
+const FILTERS: Filter[] = ['todas', 'puertos', 'valencia-alicante', 'circuitos', 'triatlon', 'importadas'];
 
 export default function LibraryScreen() {
   const db = useSQLiteContext();
