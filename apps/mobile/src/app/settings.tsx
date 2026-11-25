@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Keyboard, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { airDensityAt } from '@mapride/core';
 import { env } from '../config';
 import { checkMaptilerKey, type KeyCheck } from '../map/styles';
@@ -144,6 +144,7 @@ function NumberField({ label, unit, k, min, max, integer, hint, s, set }: Number
             onEndEditing={commit}
             onSubmitEditing={commit}
             keyboardType="decimal-pad"
+            returnKeyType="done"
             selectTextOnFocus
           />
           {unit ? <Text style={styles.unit}>{unit}</Text> : null}
@@ -171,7 +172,15 @@ function MaptilerKeyField({ value, onChange }: { value: string; onChange(v: stri
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => onChange(t.trim()), 300);
   };
-  const test = async () => {
+  /** Guarda ya (sin esperar al retardo), cierra el teclado y valida la clave. */
+  const saveAndCheck = async () => {
+    if (timer.current) clearTimeout(timer.current);
+    Keyboard.dismiss();
+    onChange(text.trim());
+    if (!effectiveKey) {
+      setCheck(null);
+      return;
+    }
     setCheck('checking');
     setCheck(await checkMaptilerKey(effectiveKey));
   };
@@ -180,11 +189,11 @@ function MaptilerKeyField({ value, onChange }: { value: string; onChange(v: stri
     check === 'checking'
       ? { text: 'Comprobando…', color: colors.textDim }
       : check === 'ok'
-        ? { text: '✓ Clave válida: satélite disponible', color: colors.ok }
+        ? { text: '✓ Guardada y válida: satélite disponible', color: colors.ok }
         : check === 'invalid'
-          ? { text: '✗ MapTiler rechaza la clave', color: colors.danger }
+          ? { text: '✗ Guardada, pero MapTiler la rechaza: revísala', color: colors.danger }
           : check === 'network'
-            ? { text: '✗ Sin conexión con MapTiler', color: colors.danger }
+            ? { text: 'Guardada (no se pudo comprobar: sin conexión)', color: colors.power }
             : value
               ? { text: 'Clave guardada', color: colors.textDim }
               : env.maptilerKey
@@ -202,13 +211,16 @@ function MaptilerKeyField({ value, onChange }: { value: string; onChange(v: stri
           placeholderTextColor={colors.textDim}
           onChangeText={onText}
           onEndEditing={() => onChange(text.trim())}
+          onSubmitEditing={saveAndCheck}
+          returnKeyType="done"
+          submitBehavior="blurAndSubmit"
           autoCapitalize="none"
           autoCorrect={false}
         />
       </View>
       <View style={styles.row}>
         <Text style={[styles.hint, { color: status.color, flex: 1 }]}>{status.text}</Text>
-        <Button title="Probar" variant="secondary" compact onPress={test} disabled={!effectiveKey} />
+        <Button title="Guardar" compact onPress={saveAndCheck} />
       </View>
       <Text style={styles.hint}>Cuenta gratuita en maptiler.com → Account → API keys.</Text>
     </View>
