@@ -1,30 +1,96 @@
 # MapRide (repo RodaMap)
 
-App móvil (iOS/Android) de entrenamiento indoor para rodillo inteligente: el ciclista
-avanza sobre una ruta real en un mapa, con potencia, velocidad virtual, pulso, perfil
-de altimetría y entrenos estructurados superpuestos.
+App móvil de entrenamiento indoor para rodillo inteligente: el ciclista avanza sobre
+una ruta real en un mapa satélite, con potencia, velocidad virtual (modelo físico),
+pulso, perfil de altimetría y —más adelante— entrenos estructurados y sincronización
+con Garmin. Uso personal, no comercial. Android primero, en horizontal (tablet y móvil).
 
-Uso personal, no comercial.
+- Arquitectura, decisiones y roadmap: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)
+- Instalar en Android sin Play Store: [`docs/INSTALACION.md`](docs/INSTALACION.md)
 
 ## Estado
 
-**Fase de diseño.** La propuesta de arquitectura, stack, estructura de carpetas,
-costes de mapas, instalación sin tiendas y roadmap está en
-[`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md). Aún no hay código.
+| Fase | Contenido | Estado |
+|---|---|---|
+| 0 | Monorepo, CI, tests | ✅ |
+| 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
+| 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ⏳ |
+| 3 | Entrenos estructurados (.zwo/.erg/.mrc/.fit) y exportación .fit | ⏳ |
+| 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
+| 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
+| 6 | 3D / Street View e integración con Strava | ⏳ |
 
-## Stack propuesto
+### Qué hace la fase 1
 
-- App: React Native (Expo, development builds) + TypeScript
-- Lógica crítica: paquete TS puro `@mapride/core` (física, parsers, FIT, BLE codecs) con Vitest
-- Mapas: MapLibre Native + teselas OSM (OpenFreeMap), DEM Terrarium
-- Persistencia: SQLite (expo-sqlite + Drizzle)
-- Backend (sólo integraciones): Python + FastAPI, Garmin vía `garminconnect` en módulo aislado
+- **Biblioteca de rutas** con filtros (puertos, Valencia/Alicante, triatlón, importadas)
+  y 5 rutas precargadas: Alpe d'Huez, Mont Ventoux (Bédoin), Tourmalet (Luz),
+  Coll de Rates (Parcent) y Pinedo–El Saler–El Palmar.
+- **Importar GPX** desde el selector de archivos (tracks o rutas, con o sin elevación).
+- **Detalle de ruta**: mapa, perfil coloreado por pendiente y tiempo estimado al 75 % del FTP.
+- **Pantalla de pedaleo** en horizontal: mapa a pantalla completa con cámara que sigue
+  y rota con la ruta (inclinada), overlay con potencia, velocidad, cadencia, pulso,
+  tiempo, distancia, desnivel acumulado y pendiente; perfil de altimetría con la
+  posición; pausa automática al salir de la app; pantalla siempre encendida.
+- **Simulador** de rodillo y pulsómetro: potencia manual (±10/±50 W) o series;
+  la cadencia baja en las rampas y el pulso sigue al esfuerzo.
+- **Velocidad virtual** con modelo físico integrado en el tiempo (inercia): peso
+  ciclista+bici, CdA, Crr, eficiencia de transmisión y densidad del aire por altitud
+  y temperatura (o fija). Todo configurable en Ajustes.
+- **Actividades**: al terminar se guarda el resumen y las muestras a 1 Hz (base
+  del .fit de la fase 3).
 
-## Roadmap
+## Estructura
 
-1. MVP: GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil
-2. Rodillo real BLE (FTMS lectura/ERG/simulación) y pulsómetro
-3. Entrenos estructurados (.zwo/.erg/.mrc/.fit) y exportación .fit
-4. Sincronización con Garmin Connect
-5. Modo libre con giros y mandos
-6. 3D / Street View e integración con Strava
+```
+apps/mobile/        App Expo (React Native + TypeScript, expo-router)
+  src/app/          Pantallas (biblioteca, ruta, pedaleo, actividades, ajustes)
+  src/features/     Pantalla de pedaleo: sesión (bucle 10 Hz), overlay, simulador
+  src/map/          Contrato RideMap + implementación MapLibre (desacoplado para 3D)
+  src/db/           SQLite: migraciones, rutas, actividades, ajustes, semilla
+  assets/routes/    catalog.json + GPX de las rutas precargadas
+packages/core/      Lógica pura TS (sin React Native), con tests
+  src/physics/      Modelo físico (velocidad virtual)
+  src/route/        Procesado de rutas: remuestreo, suavizado, pendiente, posición
+  src/parsers/      GPX (TCX/FIT y entrenos en la fase 3)
+  src/ride/         RideEngine: tiempo, distancia, desnivel, medias, grabación 1 Hz
+  src/devices/      Contratos de dispositivos + simuladores
+tools/              build-routes.ts: genera rutas precargadas (BRouter + OSM + SRTM)
+docs/               Arquitectura e instalación
+```
+
+## Desarrollo
+
+Requisitos: Node 22 y pnpm 10 (`corepack enable`).
+
+```bash
+pnpm install
+pnpm test          # tests de core (física, rutas, GPX, motor, simuladores) y tools
+pnpm typecheck     # core, tools y app
+```
+
+App: ver [`docs/INSTALACION.md`](docs/INSTALACION.md) (Expo Go no sirve; hace falta
+un *development build* o el APK).
+
+### Rutas precargadas
+
+Edita `apps/mobile/assets/routes/catalog.json` y ejecuta:
+
+```bash
+pnpm build:routes            # genera los GPX que falten (BRouter) y el JSON de la app
+pnpm build:routes --refresh  # regenera también los GPX de BRouter
+```
+
+Para usar un GPX real (de Strava/Garmin), cópialo a `apps/mobile/assets/routes/` con
+el nombre indicado en `gpx` (o añade una entrada nueva sin `waypoints`) y vuelve a
+ejecutar el script. La app actualiza su biblioteca al detectar el cambio.
+
+### Configuración y secretos
+
+- `apps/mobile/.env` (no versionado, plantilla en `.env.example`):
+  `EXPO_PUBLIC_MAPTILER_KEY` para el mapa satélite. También configurable en la app.
+- Nunca se suben claves al repositorio (`.env` está en `.gitignore`).
+
+## Créditos de datos
+
+Mapas © OpenStreetMap contributors, OpenFreeMap, MapTiler. Rutas precargadas
+generadas con BRouter sobre datos OSM (ODbL) con elevación SRTM.

@@ -1,7 +1,27 @@
 # MapRide — Propuesta de arquitectura, stack y roadmap
 
-> Estado: **propuesta pendiente de confirmación**. No hay código todavía.
-> Las decisiones marcadas con ❓ dependen de las preguntas del final.
+> Estado: **aprobada**. Fase 0 + 1 implementadas (ver README). Las decisiones
+> tomadas tras las respuestas del usuario están en la sección 0.
+
+## 0. Decisiones confirmadas (respuestas del usuario)
+
+| Tema | Decisión |
+|---|---|
+| Plataforma inicial | **Android primero**, tablet y móvil, **siempre en horizontal**. iOS más adelante. |
+| Rodillo | **Van Rysel D500** (Decathlon): FTMS por Bluetooth (y ANT+ FE-C, que no usamos). Se verificará en fase 2 con nRF Connect. FE-C sobre BLE queda **fuera** salvo necesidad. |
+| Pulsómetros | **COROS** (brazalete) y **Garmin HRM 600**: ambos emiten Heart Rate Service estándar por BLE. |
+| Mandos | **Zwift Click/Play** (los que venían con el rodillo) → fase 5. Sterzo descartado por ahora. |
+| Backend | PC de casa (Docker Compose) al principio; después a la infraestructura de casa en **Kubernetes con Argo CD** (se dejarán manifiestos/Helm en fase 4). |
+| Mapa | **Satélite desde el principio**: MapTiler "hybrid" (plan gratuito con clave). Sin clave cae a calles de OpenFreeMap. |
+| Usuarios | Cada persona con su móvil y su perfil (un perfil por dispositivo). Cada uno sincroniza con su propia cuenta de Garmin. |
+| Rutas precargadas | Generadas con BRouter sobre OSM + elevación SRTM mediante `tools/build-routes.ts`; el usuario las irá sustituyendo por GPX reales. |
+| Stack | React Native + Expo confirmado. |
+
+Ajustes de implementación respecto a la propuesta original (fase 1):
+- Gráficas con `react-native-svg` (suficiente para perfil y entreno); Skia sólo si hace falta rendimiento.
+- SQLite con migraciones SQL propias por `PRAGMA user_version` (sin Drizzle: menos dependencias).
+- pnpm con `nodeLinker: hoisted` (recomendado por Expo para librerías nativas en monorepo).
+- MapLibre React Native v11 (API `Map`/`Camera`/`GeoJSONSource`/`Layer`).
 
 ---
 

@@ -1,0 +1,192 @@
+import { router } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { useKeepAwake } from 'expo-keep-awake';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
+import { Button } from '../../components/Button';
+import { ElevationProfile } from '../../components/ElevationProfile';
+import { RiderMarker } from '../../components/RiderMarker';
+import { saveActivity } from '../../db/activities';
+import type { RouteRecord } from '../../db/routes';
+import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
+import { resolveMapStyle } from '../../map/styles';
+import type { RideMapHandle } from '../../map/types';
+import { useSettings } from '../../state/settings';
+import { colors } from '../../theme';
+import { newId } from '../../util/id';
+import { MetricsBar } from './MetricsBar';
+import { SimulatorPanel } from './SimulatorPanel';
+import { useRideSession } from './useRideSession';
+
+const PROFILE_HEIGHT = 96;
+
+export function RideView({ route }: { route: RouteRecord }) {
+  useKeepAwake();
+  const db = useSQLiteContext();
+  const settings = useSettings((s) => s.settings);
+  const { width, height } = useWindowDimensions();
+  const mapRef = useRef<RideMapHandle>(null);
+  const session = useRideSession(route.data, settings, mapRef);
+  const { snapshot: s } = session;
+  const [saving, setSaving] = useState(false);
+
+  const line = useMemo(() => routeToLineString(route.data), [route.data]);
+  const styleWarning = useMemo(
+    () => resolveMapStyle(settings.mapStyle, settings.maptilerKey).warning,
+    [settings.mapStyle, settings.maptilerKey],
+  );
+  const initialCamera = useMemo(() => {
+    const st = routeStateAt(route.data, 0);
+    return {
+      center: { lat: st.lat, lon: st.lon },
+      bearing: st.bearingDeg,
+      zoom: settings.cameraZoom,
+      pitch: settings.cameraPitch,
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route.data]);
+
+  // El ciclista queda en el tercio inferior: margen superior del 45 % de la altura.
+  const focusOffsetTop = Math.round(height * 0.45);
+  const markerY = focusOffsetTop + (height - focusOffsetTop) / 2;
+
+  const save = useCallback(async () => {
+    const summary = session.engine.summary();
+    if (summary.elapsedS < 5) {
+      router.back();
+      return;
+    }
+    setSaving(true);
+    const id = newId();
+    try {
+      await saveActivity(
+        db,
+        { id, routeId: route.id, routeName: route.name, startedAt: session.startedAt ?? Date.now() },
+        summary,
+        session.engine.getSamples(),
+      );
+      router.replace({ pathname: '/activity/[id]', params: { id } });
+    } catch (e) {
+      setSaving(false);
+      Alert.alert('No se pudo guardar', String(e));
+    }
+  }, [db, route.id, route.name, session.engine, session.startedAt]);
+
+  const confirmFinish = useCallback(() => {
+    session.pause();
+    Alert.alert('Terminar', '¿Terminar y guardar la actividad?', [
+      { text: 'Seguir', style: 'cancel', onPress: () => session.resume() },
+      {
+        text: 'Descartar',
+        style: 'destructive',
+        onPress: () => {
+          session.finish();
+          router.back();
+        },
+      },
+      {
+        text: 'Guardar',
+        onPress: () => {
+          session.finish();
+          void save();
+        },
+      },
+    ]);
+  }, [session, save]);
+
+  // Botón atrás de Android: no salir sin confirmar.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (s.status === 'ready') return false;
+      if (s.status !== 'finished') confirmFinish();
+      return true;
+    });
+    return () => sub.remove();
+  }, [s.status, confirmFinish]);
+
+  // Llegada a meta: guardar.
+  const arrivedRef = useRef(false);
+  useEffect(() => {
+    if (s.status === 'finished' && !arrivedRef.current && !saving) {
+      arrivedRef.current = true;
+      Alert.alert('¡Meta!', `Has completado ${route.name}.`, [{ text: 'Guardar', onPress: () => void save() }]);
+    }
+  }, [s.status, route.name, save, saving]);
+
+  return (
+    <View style={styles.screen}>
+      <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
+      <RiderMarker x={width / 2} y={markerY} />
+
+      <View style={styles.top} pointerEvents="box-none">
+        <MetricsBar s={s} />
+        {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
+      </View>
+
+      <View style={styles.right} pointerEvents="box-none">
+        <SimulatorPanel
+          profile={session.simProfile}
+          ftpW={settings.ftpW}
+          onAdjust={session.adjustPower}
+          onProfile={session.setSimProfile}
+        />
+      </View>
+
+      <View style={styles.left} pointerEvents="box-none">
+        {s.status === 'ready' && <Button title="Empezar" onPress={session.start} />}
+        {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} />}
+        {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} />}
+        {s.status !== 'ready' && s.status !== 'finished' && (
+          <Button title="Terminar" variant="danger" onPress={confirmFinish} />
+        )}
+        {s.status === 'ready' && <Button title="Salir" variant="secondary" onPress={() => router.back()} />}
+        {s.status === 'paused' && <Text style={styles.paused}>EN PAUSA</Text>}
+      </View>
+
+      <View style={styles.bottom}>
+        <View style={styles.bottomHeader}>
+          <Text style={styles.routeName} numberOfLines={1}>
+            {route.name}
+          </Text>
+          <Text style={styles.remaining}>
+            Faltan {formatDistance(s.remainingM, true)} · {Math.round(s.progress * 100)} %
+          </Text>
+        </View>
+        <ElevationProfile route={route.data} distanceM={s.distanceM} height={PROFILE_HEIGHT} />
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  top: { position: 'absolute', top: 10, left: 10, right: 10, gap: 6 },
+  right: { position: 'absolute', right: 10, top: 110 },
+  left: { position: 'absolute', left: 10, top: 110, gap: 10, width: 130 },
+  bottom: {
+    position: 'absolute',
+    left: 10,
+    right: 10,
+    bottom: 10,
+    backgroundColor: colors.overlay,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  bottomHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  routeName: { color: colors.text, fontWeight: '700', flexShrink: 1 },
+  remaining: { color: colors.textDim, fontVariant: ['tabular-nums'] },
+  warning: {
+    alignSelf: 'center',
+    color: '#000',
+    backgroundColor: colors.power,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    fontWeight: '600',
+    fontSize: 12,
+  },
+  paused: { color: colors.power, fontWeight: '800', textAlign: 'center', letterSpacing: 1 },
+});

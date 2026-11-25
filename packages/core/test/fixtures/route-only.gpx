@@ -1,0 +1,8 @@
+<?xml version="1.0"?>
+<gpx:gpx version="1.0" xmlns:gpx="http://www.topografix.com/GPX/1/0">
+  <gpx:rte>
+    <gpx:name>Ruta planificada</gpx:name>
+    <gpx:rtept lat="38.5" lon="-0.1"/>
+    <gpx:rtept lat="38.51" lon="-0.1"/>
+  </gpx:rte>
+</gpx:gpx>

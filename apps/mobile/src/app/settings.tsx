@@ -1,0 +1,202 @@
+import { useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { airDensityAt } from '@mapride/core';
+import { env } from '../config';
+import { DEFAULT_SETTINGS, useSettings, type AppSettings, type MapStyleId } from '../state/settings';
+import { colors } from '../theme';
+import { Button } from '../components/Button';
+
+type NumericKey = {
+  [K in keyof AppSettings]: AppSettings[K] extends number ? K : never;
+}[keyof AppSettings];
+
+export default function SettingsScreen() {
+  const db = useSQLiteContext();
+  const { settings, update } = useSettings();
+  const set = (patch: Partial<AppSettings>) => void update(db, patch);
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <View style={styles.columns}>
+        <View style={styles.column}>
+          <Section title="Ciclista">
+            <NumberField label="Peso ciclista" unit="kg" k="riderMassKg" min={30} max={200} set={set} s={settings} />
+            <NumberField label="Peso bici" unit="kg" k="bikeMassKg" min={3} max={30} set={set} s={settings} />
+            <NumberField label="FTP" unit="W" k="ftpW" min={50} max={600} integer set={set} s={settings} />
+            <NumberField label="Pulso en reposo" unit="ppm" k="restHr" min={30} max={110} integer set={set} s={settings} />
+            <NumberField label="Pulso máximo" unit="ppm" k="maxHr" min={120} max={230} integer set={set} s={settings} />
+          </Section>
+          <Section title="Modelo físico">
+            <NumberField label="CdA" unit="m²" k="cda" min={0.15} max={0.7} set={set} s={settings}
+              hint="0,25 acoplado · 0,32 manetas · 0,40 erguido" />
+            <NumberField label="Crr" k="crr" min={0.001} max={0.02} set={set} s={settings}
+              hint="0,003 cubierta buena en asfalto liso · 0,005 normal" />
+            <NumberField label="Eficiencia transmisión" k="drivetrainEfficiency" min={0.8} max={1} set={set} s={settings} />
+            <View style={styles.row}>
+              <Text style={styles.label}>Densidad del aire según altitud</Text>
+              <Switch
+                value={settings.airDensityFromAltitude}
+                onValueChange={(v) => set({ airDensityFromAltitude: v })}
+                trackColor={{ true: colors.accent }}
+              />
+            </View>
+            {settings.airDensityFromAltitude ? (
+              <NumberField label="Temperatura" unit="°C" k="temperatureC" min={-20} max={45} set={set} s={settings}
+                hint={`ρ a 0 m: ${airDensityAt(0, settings.temperatureC).toFixed(3)} · a 2000 m: ${airDensityAt(2000, settings.temperatureC).toFixed(3)} kg/m³`} />
+            ) : (
+              <NumberField label="Densidad del aire" unit="kg/m³" k="airDensity" min={0.7} max={1.4} set={set} s={settings} />
+            )}
+          </Section>
+        </View>
+
+        <View style={styles.column}>
+          <Section title="Mapa">
+            <View style={styles.row}>
+              <Text style={styles.label}>Estilo</Text>
+              <View style={styles.segment}>
+                {(['satellite', 'streets'] as MapStyleId[]).map((m) => (
+                  <Pressable
+                    key={m}
+                    onPress={() => set({ mapStyle: m })}
+                    style={[styles.segmentItem, settings.mapStyle === m && styles.segmentActive]}
+                  >
+                    <Text style={styles.segmentText}>{m === 'satellite' ? 'Satélite' : 'Calles'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <TextField
+              label="Clave MapTiler"
+              value={settings.maptilerKey}
+              placeholder={env.maptilerKey ? 'Usando la del .env' : 'Necesaria para satélite'}
+              onCommit={(v) => set({ maptilerKey: v.trim() })}
+            />
+            <Text style={styles.hint}>Crea una cuenta gratuita en maptiler.com → API keys.</Text>
+            <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
+            <NumberField label="Inclinación de cámara" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
+          </Section>
+          <Section title="Simulador">
+            <NumberField label="Potencia inicial" unit="W" k="simDefaultPowerW" min={0} max={1000} integer set={set} s={settings} />
+          </Section>
+          <Button
+            title="Restaurar valores por defecto"
+            variant="secondary"
+            onPress={() => set({ ...DEFAULT_SETTINGS, maptilerKey: settings.maptilerKey })}
+          />
+        </View>
+      </View>
+    </ScrollView>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+interface NumberFieldProps {
+  label: string;
+  unit?: string;
+  k: NumericKey;
+  min: number;
+  max: number;
+  integer?: boolean;
+  hint?: string;
+  s: AppSettings;
+  set(patch: Partial<AppSettings>): void;
+}
+
+function NumberField({ label, unit, k, min, max, integer, hint, s, set }: NumberFieldProps) {
+  const fmt = (v: number) => String(v).replace('.', ',');
+  const [text, setText] = useState(fmt(s[k]));
+  const [error, setError] = useState(false);
+  useEffect(() => setText(fmt(s[k])), [s, k]);
+
+  const commit = () => {
+    const v = Number.parseFloat(text.replace(',', '.'));
+    if (!Number.isFinite(v) || v < min || v > max) {
+      setError(true);
+      return;
+    }
+    setError(false);
+    set({ [k]: integer ? Math.round(v) : v } as Partial<AppSettings>);
+  };
+
+  return (
+    <View>
+      <View style={styles.row}>
+        <Text style={styles.label}>{label}</Text>
+        <View style={styles.inputWrap}>
+          <TextInput
+            style={[styles.input, error && { borderColor: colors.danger }]}
+            value={text}
+            onChangeText={setText}
+            onEndEditing={commit}
+            onSubmitEditing={commit}
+            keyboardType="decimal-pad"
+            selectTextOnFocus
+          />
+          {unit ? <Text style={styles.unit}>{unit}</Text> : null}
+        </View>
+      </View>
+      {error ? <Text style={styles.error}>Valor entre {fmt(min)} y {fmt(max)}</Text> : null}
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function TextField(props: { label: string; value: string; placeholder?: string; onCommit(v: string): void }) {
+  const [text, setText] = useState(props.value);
+  useEffect(() => setText(props.value), [props.value]);
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>{props.label}</Text>
+      <TextInput
+        style={[styles.input, { width: 220, textAlign: 'left' }]}
+        value={text}
+        placeholder={props.placeholder}
+        placeholderTextColor={colors.textDim}
+        onChangeText={setText}
+        onEndEditing={() => props.onCommit(text)}
+        autoCapitalize="none"
+        autoCorrect={false}
+        secureTextEntry
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { padding: 16 },
+  columns: { flexDirection: 'row', gap: 16 },
+  column: { flex: 1, gap: 16 },
+  section: { backgroundColor: colors.surface, borderRadius: 12, padding: 14, gap: 10 },
+  sectionTitle: { color: colors.accent, fontWeight: '800', textTransform: 'uppercase', fontSize: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  label: { color: colors.text, fontSize: 15, flexShrink: 1 },
+  inputWrap: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  input: {
+    color: colors.text,
+    backgroundColor: colors.surfaceAlt,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    width: 90,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  unit: { color: colors.textDim, width: 44 },
+  hint: { color: colors.textDim, fontSize: 12 },
+  error: { color: colors.danger, fontSize: 12, textAlign: 'right' },
+  segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 2 },
+  segmentItem: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
+  segmentActive: { backgroundColor: colors.accent },
+  segmentText: { color: colors.text, fontWeight: '600' },
+});
