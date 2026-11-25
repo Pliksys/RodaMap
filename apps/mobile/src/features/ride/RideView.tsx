@@ -86,6 +86,15 @@ export function RideView({ route }: { route: RouteRecord }) {
     }
   }, [db, route.id, route.name, session.engine, session.startedAt]);
 
+  /** true si la sesión la termina el usuario (no la llegada a meta). */
+  const endedByUserRef = useRef(false);
+
+  const discard = useCallback(() => {
+    endedByUserRef.current = true;
+    session.finish();
+    router.back();
+  }, [session]);
+
   const confirmFinish = useCallback(() => {
     session.pause();
     Alert.alert('Terminar', '¿Terminar y guardar la actividad?', [
@@ -93,20 +102,18 @@ export function RideView({ route }: { route: RouteRecord }) {
       {
         text: 'Descartar',
         style: 'destructive',
-        onPress: () => {
-          session.finish();
-          router.back();
-        },
+        onPress: discard,
       },
       {
         text: 'Guardar',
         onPress: () => {
+          endedByUserRef.current = true;
           session.finish();
           void save();
         },
       },
     ]);
-  }, [session, save]);
+  }, [session, save, discard]);
 
   // Botón atrás de Android: no salir sin confirmar.
   useEffect(() => {
@@ -118,14 +125,17 @@ export function RideView({ route }: { route: RouteRecord }) {
     return () => sub.remove();
   }, [s.status, confirmFinish]);
 
-  // Llegada a meta: guardar.
+  // Llegada a meta (no cuando la termina el usuario): guardar o descartar.
   const arrivedRef = useRef(false);
   useEffect(() => {
-    if (s.status === 'finished' && !arrivedRef.current && !saving) {
+    if (s.status === 'finished' && !endedByUserRef.current && !arrivedRef.current && !saving) {
       arrivedRef.current = true;
-      Alert.alert('¡Meta!', `Has completado ${route.name}.`, [{ text: 'Guardar', onPress: () => void save() }]);
+      Alert.alert('¡Meta!', `Has completado ${route.name}.`, [
+        { text: 'Descartar', style: 'destructive', onPress: discard },
+        { text: 'Guardar', onPress: () => void save() },
+      ]);
     }
-  }, [s.status, route.name, save, saving]);
+  }, [s.status, route.name, save, saving, discard]);
 
   return (
     <View style={styles.screen}>
