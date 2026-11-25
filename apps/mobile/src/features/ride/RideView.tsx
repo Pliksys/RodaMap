@@ -20,6 +20,7 @@ import { colors } from '../../theme';
 import { newId } from '../../util/id';
 import { MetricsBar } from './MetricsBar';
 import { SimulatorPanel } from './SimulatorPanel';
+import { TrainerPanel } from './TrainerPanel';
 import { useRideSession } from './useRideSession';
 
 const PROFILE_HEIGHT = 96;
@@ -139,12 +140,21 @@ export function RideView({ route }: { route: RouteRecord }) {
       </View>
 
       <View style={[styles.right, { right: edge.right, top: edge.top + 100 }]} pointerEvents="box-none">
-        <SimulatorPanel
-          profile={session.simProfile}
-          ftpW={settings.ftpW}
-          onAdjust={session.adjustPower}
-          onProfile={session.setSimProfile}
-        />
+        {session.trainer.source === 'trainer' ? (
+          <TrainerPanel
+            status={session.trainer}
+            difficultyPct={settings.trainerDifficultyPct}
+            onMode={session.setTrainerMode}
+            onAdjustErg={session.adjustErg}
+          />
+        ) : (
+          <SimulatorPanel
+            profile={session.simProfile}
+            ftpW={settings.ftpW}
+            onAdjust={session.adjustPower}
+            onProfile={session.setSimProfile}
+          />
+        )}
       </View>
 
       <View style={[styles.left, { left: edge.left, top: edge.top + 100 }]} pointerEvents="box-none">

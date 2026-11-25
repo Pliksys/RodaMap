@@ -71,7 +71,23 @@ export default function SettingsScreen() {
             <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
             <NumberField label="Inclinación de cámara" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
           </Section>
-          <Section title="Simulador">
+          <Section title="Rodillo">
+            <NumberField label="Dificultad (simulación)" unit="%" k="trainerDifficultyPct" min={0} max={100} integer set={set} s={settings}
+              hint="Fracción de la pendiente real que nota el rodillo. 50 % es lo habitual (como Zwift); 100 % = realista." />
+            <View style={styles.row}>
+              <Text style={styles.label}>Aplicar bajadas</Text>
+              <Switch
+                value={settings.trainerApplyDescents}
+                onValueChange={(v) => set({ trainerApplyDescents: v })}
+                trackColor={{ true: colors.accent }}
+              />
+            </View>
+            <View style={styles.row}>
+              <Text style={styles.label}>Potencia media 3 s en pantalla</Text>
+              <Switch value={settings.smoothPower} onValueChange={(v) => set({ smoothPower: v })} trackColor={{ true: colors.accent }} />
+            </View>
+          </Section>
+          <Section title="Simulador (sin rodillo)">
             <NumberField label="Potencia inicial" unit="W" k="simDefaultPowerW" min={0} max={1000} integer set={set} s={settings} />
           </Section>
           <Button

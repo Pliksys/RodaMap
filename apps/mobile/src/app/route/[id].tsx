@@ -8,6 +8,7 @@ import { ElevationProfile } from '../../components/ElevationProfile';
 import { CATEGORY_LABELS, deleteRoute, getRoute, type RouteRecord } from '../../db/routes';
 import { RoutePreviewMap } from '../../map/maplibre/RoutePreviewMap';
 import { physicsFromSettings, useSettings } from '../../state/settings';
+import { useDevices } from '../../state/devices';
 import { colors } from '../../theme';
 
 export default function RouteDetailScreen() {
@@ -15,6 +16,13 @@ export default function RouteDetailScreen() {
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
   const [route, setRoute] = useState<RouteRecord | null | undefined>(undefined);
+  const devices = useDevices();
+  useEffect(() => {
+    void devices.connectSaved();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const trainerReady = devices.saved.trainer && devices.status.trainer === 'connected';
+  const hrReady = devices.saved.hr && devices.status.hr === 'connected';
 
   useEffect(() => {
     getRoute(db, id).then(setRoute);
@@ -78,8 +86,15 @@ export default function RouteDetailScreen() {
           <Text style={styles.warning}>Este archivo no trae elevación: la ruta será llana.</Text>
         )}
 
-        <Button title="Rodar con simulador" onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id } })} />
-        <Text style={styles.hint}>El rodillo real y el pulsómetro llegan en la fase 2.</Text>
+        <Button
+          title={trainerReady ? 'Rodar' : 'Rodar con simulador'}
+          onPress={() => router.push({ pathname: '/ride/[id]', params: { id: route.id } })}
+        />
+        <Text style={styles.hint}>
+          Rodillo: {trainerReady ? devices.saved.trainer!.name : devices.saved.trainer ? `${devices.saved.trainer.name} (no conectado)` : 'simulador'}
+          {' · '}Pulso: {hrReady ? devices.saved.hr!.name : devices.saved.hr ? `${devices.saved.hr.name} (no conectado)` : trainerReady ? '—' : 'simulado'}
+        </Text>
+        <Button title="Dispositivos" variant="secondary" onPress={() => router.push('/devices')} />
 
         {route.sourceNote ? <Text style={styles.source}>{route.sourceNote}</Text> : null}
         {route.origin === 'imported' && <Button title="Borrar ruta" variant="secondary" onPress={onDelete} />}
