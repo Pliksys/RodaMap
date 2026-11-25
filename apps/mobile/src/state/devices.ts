@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { create } from 'zustand';
 import { SensorHub, SERVICE, uuidEquals } from '@mapride/core';
 import type { Peripheral } from 'react-native-ble-manager';
+import { BleManager, probeServices } from '../ble/ble';
 import type { ConnectionStatus } from '../ble/connection';
 import { FtmsTrainer, HeartRateMonitor, PowerMeter, type DeviceKind, type TrainerDevice } from '../ble/devices';
 import { getSetting, setSetting } from '../db/settings';
@@ -45,6 +46,33 @@ export function kindFromAdvertising(p: Peripheral): DeviceKind | null {
   if (has(SERVICE.cyclingPower)) return 'power';
   if (has(SERVICE.heartRate)) return 'hr';
   return null;
+}
+
+export class IncompatibleDeviceError extends Error {}
+
+/**
+ * Tipo del dispositivo para un rol. Si el anuncio no lo dice, se conecta y
+ * se miran los servicios reales.
+ */
+async function resolveKind(role: DeviceRole, p: Peripheral): Promise<DeviceKind> {
+  const adv = kindFromAdvertising(p);
+  if (role === 'hr' && adv === 'hr') return 'hr';
+  if (role === 'trainer' && (adv === 'ftms' || adv === 'power')) return adv;
+  const services = await probeServices(p.id);
+  const has = (s: string) => services.some((u) => uuidEquals(u, s));
+  const reject = async (msg: string): Promise<never> => {
+    await BleManager.disconnect(p.id).catch(() => undefined);
+    throw new IncompatibleDeviceError(msg);
+  };
+  if (role === 'hr') {
+    if (has(SERVICE.heartRate)) return 'hr';
+    return reject(`${deviceName(p)} no tiene el servicio de pulso estándar.`);
+  }
+  if (has(SERVICE.fitnessMachine)) return 'ftms';
+  if (has(SERVICE.cyclingPower)) return 'power';
+  return reject(
+    `${deviceName(p)} no ofrece FTMS ni Cycling Power. Si es tu rodillo, mira en nRF Connect qué servicios tiene.`,
+  );
 }
 
 export const deviceName = (p: Peripheral): string =>
@@ -101,8 +129,7 @@ export const useDevices = create<DevicesState>((set, get) => {
     },
 
     async pair(db, role, p) {
-      const adv = kindFromAdvertising(p);
-      const kind: DeviceKind = role === 'hr' ? 'hr' : adv === 'power' ? 'power' : 'ftms';
+      const kind = await resolveKind(role, p);
       const d: SavedDevice = { id: p.id, name: deviceName(p), kind };
       const saved = { ...get().saved, [role]: d };
       set({ saved });
@@ -135,6 +162,11 @@ export function trainerInfo() {
   return trainer instanceof FtmsTrainer
     ? { kind: 'ftms' as const, capabilities: trainer.capabilities, powerRange: trainer.powerRange }
     : { kind: 'power' as const, capabilities: trainer.capabilities, powerRange: null };
+}
+
+/** Diagnóstico del pulsómetro: si llegan paquetes y qué valor traen. */
+export function heartRateDiagnostics() {
+  return heartRate ? { lastPacketAt: heartRate.lastPacketAt, lastRawBpm: heartRate.lastRawBpm } : null;
 }
 
 /** Acceso directo al rodillo para pruebas manuales en la pantalla de dispositivos. */

@@ -199,6 +199,9 @@ export class PowerMeter implements TrainerControl {
 export class HeartRateMonitor {
   readonly kind = 'hr' as const;
   readonly connection: DeviceConnection;
+  /** Último paquete recibido (aunque sea 0 ppm), para diagnosticar. */
+  lastPacketAt: number | null = null;
+  lastRawBpm: number | null = null;
 
   constructor(
     readonly id: string,
@@ -212,6 +215,8 @@ export class HeartRateMonitor {
         onData: (b) => {
           try {
             const m = parseHeartRateMeasurement(b);
+            this.lastPacketAt = Date.now();
+            this.lastRawBpm = m.bpm;
             if (m.bpm > 0) hub.set('heartRate', m.bpm, Date.now());
           } catch {
             // ignorar

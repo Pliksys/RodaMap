@@ -2,13 +2,14 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { Peripheral } from 'react-native-ble-manager';
-import { fullUuid, SERVICE, type TrainerMode } from '@mapride/core';
+import type { TrainerMode } from '@mapride/core';
 import { scan, type ScanHandle } from '../ble/ble';
 import type { ConnectionStatus } from '../ble/connection';
 import { Button } from '../components/Button';
 import {
   deviceName,
   getTrainerDevice,
+  heartRateDiagnostics,
   kindFromAdvertising,
   sensorHub,
   trainerInfo,
@@ -71,11 +72,18 @@ function DeviceCard({ role, title }: { role: DeviceRole; title: string }) {
   const [scanning, setScanning] = useState(false);
   const [found, setFound] = useState<Peripheral[]>([]);
   const [scanError, setScanError] = useState<string | null>(null);
+  const [pairing, setPairing] = useState<string | null>(null);
   const scanRef = useRef<ScanHandle | null>(null);
 
   useEffect(() => () => scanRef.current?.stop(), []);
 
-  const services = role === 'hr' ? [SERVICE.heartRate] : [SERVICE.fitnessMachine, SERVICE.cyclingPower];
+  // Se escanea sin filtro: muchos rodillos no anuncian FTMS hasta conectar.
+  const matchesRole = (p: Peripheral) => {
+    const k = kindFromAdvertising(p);
+    return role === 'hr' ? k === 'hr' : k === 'ftms' || k === 'power';
+  };
+  const compatible = found.filter(matchesRole);
+  const others = found.filter((p) => !matchesRole(p) && (p.name || p.advertising?.localName));
 
   const startScan = async () => {
     setFound([]);
@@ -83,8 +91,8 @@ function DeviceCard({ role, title }: { role: DeviceRole; title: string }) {
     setScanning(true);
     try {
       scanRef.current = await scan(
-        services.map(fullUuid),
-        10,
+        [],
+        12,
         (p) => setFound((prev) => (prev.some((x) => x.id === p.id) ? prev : [...prev, p].sort((a, b) => b.rssi - a.rssi))),
         () => setScanning(false),
       );
@@ -96,11 +104,15 @@ function DeviceCard({ role, title }: { role: DeviceRole; title: string }) {
 
   const choose = async (p: Peripheral) => {
     scanRef.current?.stop();
-    setFound([]);
+    setPairing(deviceName(p));
+    setScanError(null);
     try {
       await pair(db, role, p);
-    } catch {
-      // el estado y el error se muestran en la tarjeta
+      setFound([]);
+    } catch (e) {
+      setScanError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setPairing(null);
     }
   };
 
@@ -139,24 +151,62 @@ function DeviceCard({ role, title }: { role: DeviceRole; title: string }) {
         {scanning && <ActivityIndicator color={colors.accent} />}
       </View>
       {scanError ? <Text style={styles.error}>{scanError}</Text> : null}
-      {found.map((p) => {
-        const kind = kindFromAdvertising(p);
-        return (
-          <Pressable key={p.id} style={({ pressed }) => [styles.found, pressed && { opacity: 0.6 }]} onPress={() => choose(p)}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.foundName}>{deviceName(p)}</Text>
-              <Text style={styles.dim}>{kind ? KIND_LABEL[kind] : 'Desconocido'}</Text>
-            </View>
-            <Text style={styles.dim}>{p.rssi} dBm</Text>
-          </Pressable>
-        );
-      })}
+      {pairing ? <Text style={styles.dim}>Conectando con {pairing}…</Text> : null}
+      {compatible.map((p) => (
+        <FoundRow key={p.id} p={p} onPress={() => choose(p)} />
+      ))}
+      {others.length > 0 && (
+        <>
+          <Text style={styles.subTitle}>
+            Otros dispositivos{role === 'trainer' ? ' (si tu rodillo no sale arriba, búscalo aquí)' : ''}
+          </Text>
+          {others.map((p) => (
+            <FoundRow key={p.id} p={p} onPress={() => choose(p)} />
+          ))}
+        </>
+      )}
+      {!scanning && found.length > 0 && compatible.length === 0 && role === 'trainer' ? (
+        <Text style={styles.hint}>
+          Ningún dispositivo anuncia FTMS. Pedalea para despertar el rodillo, desconéctalo de otras apps o del
+          reloj/ciclocomputador y prueba con los de "Otros dispositivos".
+        </Text>
+      ) : null}
     </View>
   );
 }
 
+function FoundRow({ p, onPress }: { p: Peripheral; onPress(): void }) {
+  const kind = kindFromAdvertising(p);
+  return (
+    <Pressable style={({ pressed }) => [styles.found, pressed && { opacity: 0.6 }]} onPress={onPress}>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.foundName}>{deviceName(p)}</Text>
+        <Text style={styles.dim}>{kind ? KIND_LABEL[kind] : 'Tipo desconocido (se comprueba al conectar)'}</Text>
+      </View>
+      <Text style={styles.dim}>{p.rssi} dBm</Text>
+    </Pressable>
+  );
+}
+
 function LiveValues({ role }: { role: DeviceRole }) {
-  const r = sensorHub.readings(Date.now());
+  const now = Date.now();
+  const r = sensorHub.readings(now);
+  if (role === 'hr' && r.heartRateBpm == null) {
+    const d = heartRateDiagnostics();
+    const msg = !d?.lastPacketAt
+      ? 'Conectado, pero aún no llegan datos. ¿Lo llevas puesto? Algunos sólo emiten con contacto con la piel.'
+      : now - d.lastPacketAt > 5000
+        ? 'Hace más de 5 s que no llegan datos.'
+        : d.lastRawBpm === 0
+          ? 'El sensor envía 0 ppm: no detecta pulso (colócalo bien o humedece los electrodos).'
+          : null;
+    return (
+      <View style={{ gap: 4 }}>
+        <Text style={[styles.liveValue, { color: colors.hr }]}>— ppm</Text>
+        {msg ? <Text style={styles.hint}>{msg}</Text> : null}
+      </View>
+    );
+  }
   return role === 'trainer' ? (
     <View style={styles.live}>
       <Text style={[styles.liveValue, { color: colors.power }]}>{r.powerW ?? '—'} W</Text>
@@ -223,6 +273,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   foundName: { color: colors.text, fontWeight: '600' },
+  subTitle: { color: colors.textDim, fontWeight: '700', fontSize: 12, marginTop: 4 },
   live: { flexDirection: 'row', gap: 20 },
   liveValue: { color: colors.text, fontSize: 26, fontWeight: '800', fontVariant: ['tabular-nums'] },
   test: { gap: 8, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
