@@ -1,6 +1,9 @@
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useKeepAwake } from 'expo-keep-awake';
+import { NavigationBar } from 'expo-navigation-bar';
+import { StatusBar } from 'expo-status-bar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
@@ -17,6 +20,7 @@ import { colors } from '../../theme';
 import { newId } from '../../util/id';
 import { MetricsBar } from './MetricsBar';
 import { SimulatorPanel } from './SimulatorPanel';
+import { TrainerPanel } from './TrainerPanel';
 import { useRideSession } from './useRideSession';
 
 const PROFILE_HEIGHT = 96;
@@ -26,6 +30,15 @@ export function RideView({ route }: { route: RouteRecord }) {
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
   const { width, height } = useWindowDimensions();
+  // Las barras del sistema se ocultan al rodar; si el usuario las saca con un
+  // gesto, los márgenes de zona segura evitan que tapen el overlay.
+  const insets = useSafeAreaInsets();
+  const edge = {
+    top: 10 + insets.top,
+    left: 10 + insets.left,
+    right: 10 + insets.right,
+    bottom: 10 + insets.bottom,
+  };
   const mapRef = useRef<RideMapHandle>(null);
   const session = useRideSession(route.data, settings, mapRef);
   const { snapshot: s } = session;
@@ -116,24 +129,35 @@ export function RideView({ route }: { route: RouteRecord }) {
 
   return (
     <View style={styles.screen}>
+      <StatusBar hidden />
+      <NavigationBar hidden />
       <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
       <RiderMarker x={width / 2} y={markerY} />
 
-      <View style={styles.top} pointerEvents="box-none">
+      <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
         <MetricsBar s={s} />
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
       </View>
 
-      <View style={styles.right} pointerEvents="box-none">
-        <SimulatorPanel
-          profile={session.simProfile}
-          ftpW={settings.ftpW}
-          onAdjust={session.adjustPower}
-          onProfile={session.setSimProfile}
-        />
+      <View style={[styles.right, { right: edge.right, top: edge.top + 100 }]} pointerEvents="box-none">
+        {session.trainer.source === 'trainer' ? (
+          <TrainerPanel
+            status={session.trainer}
+            difficultyPct={settings.trainerDifficultyPct}
+            onMode={session.setTrainerMode}
+            onAdjustErg={session.adjustErg}
+          />
+        ) : (
+          <SimulatorPanel
+            profile={session.simProfile}
+            ftpW={settings.ftpW}
+            onAdjust={session.adjustPower}
+            onProfile={session.setSimProfile}
+          />
+        )}
       </View>
 
-      <View style={styles.left} pointerEvents="box-none">
+      <View style={[styles.left, { left: edge.left, top: edge.top + 100 }]} pointerEvents="box-none">
         {s.status === 'ready' && <Button title="Empezar" onPress={session.start} />}
         {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} />}
         {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} />}
@@ -144,7 +168,7 @@ export function RideView({ route }: { route: RouteRecord }) {
         {s.status === 'paused' && <Text style={styles.paused}>EN PAUSA</Text>}
       </View>
 
-      <View style={styles.bottom}>
+      <View style={[styles.bottom, { left: edge.left, right: edge.right, bottom: edge.bottom }]}>
         <View style={styles.bottomHeader}>
           <Text style={styles.routeName} numberOfLines={1}>
             {route.name}
@@ -161,14 +185,11 @@ export function RideView({ route }: { route: RouteRecord }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  top: { position: 'absolute', top: 10, left: 10, right: 10, gap: 6 },
-  right: { position: 'absolute', right: 10, top: 110 },
-  left: { position: 'absolute', left: 10, top: 110, gap: 10, width: 130 },
+  top: { position: 'absolute', gap: 6 },
+  right: { position: 'absolute' },
+  left: { position: 'absolute', gap: 10, width: 130 },
   bottom: {
     position: 'absolute',
-    left: 10,
-    right: 10,
-    bottom: 10,
     backgroundColor: colors.overlay,
     borderRadius: 14,
     paddingHorizontal: 10,

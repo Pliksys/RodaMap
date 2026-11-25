@@ -3,6 +3,7 @@ import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
 import { Suspense } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DATABASE_NAME, initDatabase } from '../db/init';
 import { colors } from '../theme';
 
@@ -20,24 +21,35 @@ function Loading() {
 }
 
 export default function RootLayout() {
+  const insets = useSafeAreaInsets();
   return (
     <ThemeProvider value={theme}>
-      <StatusBar style="light" hidden />
+      <StatusBar style="light" />
       <Suspense fallback={<Loading />}>
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase} useSuspense>
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.surface },
               headerTintColor: colors.text,
-              contentStyle: { backgroundColor: colors.bg },
+              // La cabecera ya respeta la barra de estado; el resto de bordes, aquí.
+              contentStyle: {
+                backgroundColor: colors.bg,
+                paddingBottom: insets.bottom,
+                paddingLeft: insets.left,
+                paddingRight: insets.right,
+              },
             }}
           >
             <Stack.Screen name="index" options={{ title: 'MapRide' }} />
             <Stack.Screen name="route/[id]" options={{ title: 'Ruta' }} />
-            <Stack.Screen name="ride/[id]" options={{ headerShown: false, gestureEnabled: false }} />
+            <Stack.Screen
+              name="ride/[id]"
+              options={{ headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: '#000' } }}
+            />
             <Stack.Screen name="activities" options={{ title: 'Actividades' }} />
             <Stack.Screen name="activity/[id]" options={{ title: 'Actividad' }} />
             <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
+            <Stack.Screen name="devices" options={{ title: 'Dispositivos' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>

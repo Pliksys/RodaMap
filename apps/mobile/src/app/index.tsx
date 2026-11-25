@@ -48,6 +48,7 @@ export default function LibraryScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerActions}>
+              <Button title="Dispositivos" variant="ghost" compact onPress={() => router.push('/devices')} />
               <Button title="Actividades" variant="ghost" compact onPress={() => router.push('/activities')} />
               <Button title="Ajustes" variant="ghost" compact onPress={() => router.push('/settings')} />
             </View>

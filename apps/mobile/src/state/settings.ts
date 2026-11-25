@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { create } from 'zustand';
-import { DEFAULT_PHYSICS, type BikePhysicsParams } from '@mapride/core';
+import { DEFAULT_PHYSICS, type BikePhysicsParams, type ResistanceSettings } from '@mapride/core';
 import { getSetting, setSetting } from '../db/settings';
 
 export type MapStyleId = 'satellite' | 'streets';
@@ -24,6 +24,12 @@ export interface AppSettings {
   cameraZoom: number;
   cameraPitch: number;
   simDefaultPowerW: number;
+  /** Dificultad del modo simulación del rodillo (0–100 %). */
+  trainerDifficultyPct: number;
+  /** Aplicar las bajadas en el rodillo (si no, se envían como llano). */
+  trainerApplyDescents: boolean;
+  /** Mostrar la potencia promediada a 3 s. */
+  smoothPower: boolean;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -43,6 +49,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   cameraZoom: 16.5,
   cameraPitch: 50,
   simDefaultPowerW: 180,
+  trainerDifficultyPct: 50,
+  trainerApplyDescents: true,
+  smoothPower: true,
 };
 
 const KEY = 'appSettings';
@@ -77,5 +86,16 @@ export function physicsFromSettings(s: AppSettings): BikePhysicsParams {
     crr: s.crr,
     drivetrainEfficiency: s.drivetrainEfficiency,
     airDensity: s.airDensity,
+  };
+}
+
+/** Parámetros que se envían al rodillo en modo simulación. */
+export function resistanceFromSettings(s: AppSettings): ResistanceSettings {
+  return {
+    difficulty: s.trainerDifficultyPct / 100,
+    applyDescents: s.trainerApplyDescents,
+    crr: s.crr,
+    // Cw = ½·ρ·CdA (kg/m), con la densidad configurada.
+    cwKgPerM: 0.5 * s.airDensity * s.cda,
   };
 }

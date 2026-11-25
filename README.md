@@ -14,11 +14,24 @@ con Garmin. Uso personal, no comercial. Android primero, en horizontal (tablet y
 |---|---|---|
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
-| 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ⏳ |
+| 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
 | 3 | Entrenos estructurados (.zwo/.erg/.mrc/.fit) y exportación .fit | ⏳ |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Qué hace la fase 2
+
+- **Dispositivos** (botón en la biblioteca): buscar y emparejar el rodillo y el
+  pulsómetro; se recuerdan y se reconectan solos (también si se caen durante la sesión).
+- **Rodillo FTMS** (Van Rysel D500 y cualquier rodillo actual): potencia y cadencia,
+  **modo pendiente** (la resistencia sigue la ruta, con dificultad configurable y opción
+  de ignorar las bajadas) y **modo ERG** (vatios fijos, ±5/±25 W desde la pantalla).
+  Botones de prueba (ERG 100/200 W, pendiente 0/6 %) en *Dispositivos*.
+- **Potenciómetro** (Cycling Power) como fuente de sólo lectura, con cadencia por biela.
+- **Pulsómetro** estándar (COROS, Garmin HRM 600…).
+- Sin rodillo emparejado/conectado, todo sigue funcionando con el simulador.
+- Potencia en pantalla promediada a 3 s (opcional); la física usa la instantánea.
 
 ### Qué hace la fase 1
 
@@ -46,6 +59,7 @@ apps/mobile/        App Expo (React Native + TypeScript, expo-router)
   src/app/          Pantallas (biblioteca, ruta, pedaleo, actividades, ajustes)
   src/features/     Pantalla de pedaleo: sesión (bucle 10 Hz), overlay, simulador
   src/map/          Contrato RideMap + implementación MapLibre (desacoplado para 3D)
+  src/ble/          Bluetooth LE (react-native-ble-manager): conexión, rodillo, pulsómetro
   src/db/           SQLite: migraciones, rutas, actividades, ajustes, semilla
   assets/routes/    catalog.json + GPX de las rutas precargadas
 packages/core/      Lógica pura TS (sin React Native), con tests
@@ -53,7 +67,8 @@ packages/core/      Lógica pura TS (sin React Native), con tests
   src/route/        Procesado de rutas: remuestreo, suavizado, pendiente, posición
   src/parsers/      GPX (TCX/FIT y entrenos en la fase 3)
   src/ride/         RideEngine: tiempo, distancia, desnivel, medias, grabación 1 Hz
-  src/devices/      Contratos de dispositivos + simuladores
+  src/devices/      Contratos de dispositivos, simuladores y protocolos BLE (FTMS, CPS, HRS)
+  src/control/      Control de resistencia del rodillo (frecuencia, dificultad, ERG)
 tools/              build-routes.ts: genera rutas precargadas (BRouter + OSM + SRTM)
 docs/               Arquitectura e instalación
 ```
@@ -64,7 +79,7 @@ Requisitos: Node 22 y pnpm 10 (`corepack enable`).
 
 ```bash
 pnpm install
-pnpm test          # tests de core (física, rutas, GPX, motor, simuladores) y tools
+pnpm test          # tests de core (física, rutas, GPX, motor, simuladores, BLE, control) y tools
 pnpm typecheck     # core, tools y app
 ```
 

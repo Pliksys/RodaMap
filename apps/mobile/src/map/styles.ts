@@ -33,3 +33,18 @@ export function resolveMapStyle(id: MapStyleId, userKey: string): ResolvedMapSty
   }
   return { style: OPENFREEMAP_LIBERTY, effective: 'streets' };
 }
+
+export type KeyCheck = 'ok' | 'invalid' | 'network';
+
+/** Comprueba la clave pidiendo el estilo satélite a MapTiler. */
+export async function checkMaptilerKey(key: string): Promise<KeyCheck> {
+  if (!key.trim()) return 'invalid';
+  try {
+    const res = await fetch(
+      `https://api.maptiler.com/maps/hybrid/style.json?key=${encodeURIComponent(key.trim())}`,
+    );
+    return res.ok ? 'ok' : 'invalid';
+  } catch {
+    return 'network';
+  }
+}

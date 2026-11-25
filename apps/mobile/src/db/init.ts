@@ -2,6 +2,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import { migrate } from './migrations';
 import { seedBuiltinRoutes } from './seed';
 import { useSettings } from '../state/settings';
+import { useDevices } from '../state/devices';
 
 export const DATABASE_NAME = 'mapride.db';
 
@@ -10,4 +11,5 @@ export async function initDatabase(db: SQLiteDatabase): Promise<void> {
   await migrate(db);
   await seedBuiltinRoutes(db);
   await useSettings.getState().load(db);
+  await useDevices.getState().load(db);
 }

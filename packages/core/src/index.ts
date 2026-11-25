@@ -9,3 +9,7 @@ export * from './devices/types';
 export * from './devices/simulated-trainer';
 export * from './devices/simulated-heart-rate';
 export * from './ride/ride-engine';
+export * from './util/rolling-average';
+export * from './devices/sensor-hub';
+export * from './devices/ble';
+export * from './control/resistance-controller';

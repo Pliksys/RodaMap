@@ -11,7 +11,12 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.mapride.app",
-      "requireFullScreen": true
+      "requireFullScreen": true,
+      "infoPlist": {
+        "UIBackgroundModes": [
+          "bluetooth-central"
+        ]
+      }
     },
     "android": {
       "package": "com.mapride.app",
@@ -29,7 +34,17 @@
       "@maplibre/maplibre-react-native",
       [
         "expo-screen-orientation",
-        { "initialOrientation": "LANDSCAPE" }
+        {
+          "initialOrientation": "LANDSCAPE"
+        }
+      ],
+      [
+        "react-native-ble-manager",
+        {
+          "isBleRequired": false,
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "MapRide usa Bluetooth para conectar el rodillo, el pulsómetro y los mandos."
+        }
       ]
     ],
     "experiments": {
