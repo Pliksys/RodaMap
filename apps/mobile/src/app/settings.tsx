@@ -1,8 +1,9 @@
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { airDensityAt } from '@mapride/core';
 import { env } from '../config';
+import { checkMaptilerKey, type KeyCheck } from '../map/styles';
 import { DEFAULT_SETTINGS, useSettings, type AppSettings, type MapStyleId } from '../state/settings';
 import { colors } from '../theme';
 import { Button } from '../components/Button';
@@ -66,13 +67,7 @@ export default function SettingsScreen() {
                 ))}
               </View>
             </View>
-            <TextField
-              label="Clave MapTiler"
-              value={settings.maptilerKey}
-              placeholder={env.maptilerKey ? 'Usando la del .env' : 'Necesaria para satélite'}
-              onCommit={(v) => set({ maptilerKey: v.trim() })}
-            />
-            <Text style={styles.hint}>Crea una cuenta gratuita en maptiler.com → API keys.</Text>
+            <MaptilerKeyField value={settings.maptilerKey} onChange={(v) => set({ maptilerKey: v })} />
             <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
             <NumberField label="Inclinación de cámara" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
           </Section>
@@ -115,17 +110,27 @@ function NumberField({ label, unit, k, min, max, integer, hint, s, set }: Number
   const fmt = (v: number) => String(v).replace('.', ',');
   const [text, setText] = useState(fmt(s[k]));
   const [error, setError] = useState(false);
-  useEffect(() => setText(fmt(s[k])), [s, k]);
+  // Sólo resincroniza desde fuera (p. ej. "Restaurar"), no mientras se escribe.
+  useEffect(() => {
+    if (parse(text) !== s[k]) setText(fmt(s[k]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s[k]]);
 
-  const commit = () => {
-    const v = Number.parseFloat(text.replace(',', '.'));
-    if (!Number.isFinite(v) || v < min || v > max) {
-      setError(true);
-      return;
-    }
-    setError(false);
-    set({ [k]: integer ? Math.round(v) : v } as Partial<AppSettings>);
+  const parse = (t: string) => {
+    const v = Number.parseFloat(t.replace(',', '.'));
+    return Number.isFinite(v) && v >= min && v <= max ? (integer ? Math.round(v) : v) : null;
   };
+  // Se guarda en cuanto el valor es válido (salir con "atrás" no pierde cambios);
+  // el error sólo se muestra al terminar de editar.
+  const onChange = (t: string) => {
+    setText(t);
+    const v = parse(t);
+    if (v !== null) {
+      setError(false);
+      if (v !== s[k]) set({ [k]: v } as Partial<AppSettings>);
+    }
+  };
+  const commit = () => setError(parse(text) === null);
 
   return (
     <View>
@@ -135,7 +140,7 @@ function NumberField({ label, unit, k, min, max, integer, hint, s, set }: Number
           <TextInput
             style={[styles.input, error && { borderColor: colors.danger }]}
             value={text}
-            onChangeText={setText}
+            onChangeText={onChange}
             onEndEditing={commit}
             onSubmitEditing={commit}
             keyboardType="decimal-pad"
@@ -150,23 +155,62 @@ function NumberField({ label, unit, k, min, max, integer, hint, s, set }: Number
   );
 }
 
-function TextField(props: { label: string; value: string; placeholder?: string; onCommit(v: string): void }) {
-  const [text, setText] = useState(props.value);
-  useEffect(() => setText(props.value), [props.value]);
+function MaptilerKeyField({ value, onChange }: { value: string; onChange(v: string): void }) {
+  const [text, setText] = useState(value);
+  const [check, setCheck] = useState<KeyCheck | 'checking' | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const effectiveKey = text.trim() || env.maptilerKey;
+  const onText = (t: string) => {
+    setText(t);
+    setCheck(null);
+    // Guardado inmediato (con un pequeño retardo para no escribir en cada tecla).
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => onChange(t.trim()), 300);
+  };
+  const test = async () => {
+    setCheck('checking');
+    setCheck(await checkMaptilerKey(effectiveKey));
+  };
+
+  const status =
+    check === 'checking'
+      ? { text: 'Comprobando…', color: colors.textDim }
+      : check === 'ok'
+        ? { text: '✓ Clave válida: satélite disponible', color: colors.ok }
+        : check === 'invalid'
+          ? { text: '✗ MapTiler rechaza la clave', color: colors.danger }
+          : check === 'network'
+            ? { text: '✗ Sin conexión con MapTiler', color: colors.danger }
+            : value
+              ? { text: 'Clave guardada', color: colors.textDim }
+              : env.maptilerKey
+                ? { text: 'Usando la clave incluida en la app', color: colors.textDim }
+                : { text: 'Sin clave: se usará el mapa de calles', color: colors.power };
+
   return (
-    <View style={styles.row}>
-      <Text style={styles.label}>{props.label}</Text>
-      <TextInput
-        style={[styles.input, { width: 220, textAlign: 'left' }]}
-        value={text}
-        placeholder={props.placeholder}
-        placeholderTextColor={colors.textDim}
-        onChangeText={setText}
-        onEndEditing={() => props.onCommit(text)}
-        autoCapitalize="none"
-        autoCorrect={false}
-        secureTextEntry
-      />
+    <View style={{ gap: 6 }}>
+      <View style={styles.row}>
+        <Text style={styles.label}>Clave MapTiler</Text>
+        <TextInput
+          style={[styles.input, { width: 230, textAlign: 'left' }]}
+          value={text}
+          placeholder="Pega aquí tu clave"
+          placeholderTextColor={colors.textDim}
+          onChangeText={onText}
+          onEndEditing={() => onChange(text.trim())}
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+      </View>
+      <View style={styles.row}>
+        <Text style={[styles.hint, { color: status.color, flex: 1 }]}>{status.text}</Text>
+        <Button title="Probar" variant="secondary" compact onPress={test} disabled={!effectiveKey} />
+      </View>
+      <Text style={styles.hint}>Cuenta gratuita en maptiler.com → Account → API keys.</Text>
     </View>
   );
 }
