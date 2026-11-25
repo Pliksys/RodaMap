@@ -17,7 +17,7 @@ export const TrainerPanel = memo(function TrainerPanel({ status, difficultyPct, 
   return (
     <View style={styles.panel}>
       <Text style={styles.title} numberOfLines={1}>
-        {status.name ?? 'RODILLO'}
+        {status.source === 'waiting' ? 'SIN CONEXIÓN' : (status.name ?? 'RODILLO')}
       </Text>
       <View style={styles.segment}>
         <Seg label="Pend." active={!erg} disabled={!status.canSimulate} onPress={() => onMode('simulation')} />

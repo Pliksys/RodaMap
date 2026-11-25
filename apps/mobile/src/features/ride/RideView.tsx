@@ -16,6 +16,7 @@ import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
 import type { RideMapHandle } from '../../map/types';
 import { useSettings } from '../../state/settings';
+import { useDevices } from '../../state/devices';
 import { colors } from '../../theme';
 import { newId } from '../../util/id';
 import { MetricsBar } from './MetricsBar';
@@ -25,7 +26,7 @@ import { useRideSession } from './useRideSession';
 
 const PROFILE_HEIGHT = 96;
 
-export function RideView({ route }: { route: RouteRecord }) {
+export function RideView({ route, useSimulator }: { route: RouteRecord; useSimulator: boolean }) {
   useKeepAwake();
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
@@ -40,7 +41,8 @@ export function RideView({ route }: { route: RouteRecord }) {
     bottom: 10 + insets.bottom,
   };
   const mapRef = useRef<RideMapHandle>(null);
-  const session = useRideSession(route.data, settings, mapRef);
+  const session = useRideSession(route.data, settings, mapRef, useSimulator);
+  const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
 
@@ -86,6 +88,15 @@ export function RideView({ route }: { route: RouteRecord }) {
     }
   }, [db, route.id, route.name, session.engine, session.startedAt]);
 
+  /** true si la sesión la termina el usuario (no la llegada a meta). */
+  const endedByUserRef = useRef(false);
+
+  const discard = useCallback(() => {
+    endedByUserRef.current = true;
+    session.finish();
+    router.back();
+  }, [session]);
+
   const confirmFinish = useCallback(() => {
     session.pause();
     Alert.alert('Terminar', '¿Terminar y guardar la actividad?', [
@@ -93,20 +104,18 @@ export function RideView({ route }: { route: RouteRecord }) {
       {
         text: 'Descartar',
         style: 'destructive',
-        onPress: () => {
-          session.finish();
-          router.back();
-        },
+        onPress: discard,
       },
       {
         text: 'Guardar',
         onPress: () => {
+          endedByUserRef.current = true;
           session.finish();
           void save();
         },
       },
     ]);
-  }, [session, save]);
+  }, [session, save, discard]);
 
   // Botón atrás de Android: no salir sin confirmar.
   useEffect(() => {
@@ -118,14 +127,17 @@ export function RideView({ route }: { route: RouteRecord }) {
     return () => sub.remove();
   }, [s.status, confirmFinish]);
 
-  // Llegada a meta: guardar.
+  // Llegada a meta (no cuando la termina el usuario): guardar o descartar.
   const arrivedRef = useRef(false);
   useEffect(() => {
-    if (s.status === 'finished' && !arrivedRef.current && !saving) {
+    if (s.status === 'finished' && !endedByUserRef.current && !arrivedRef.current && !saving) {
       arrivedRef.current = true;
-      Alert.alert('¡Meta!', `Has completado ${route.name}.`, [{ text: 'Guardar', onPress: () => void save() }]);
+      Alert.alert('¡Meta!', `Has completado ${route.name}.`, [
+        { text: 'Descartar', style: 'destructive', onPress: discard },
+        { text: 'Guardar', onPress: () => void save() },
+      ]);
     }
-  }, [s.status, route.name, save, saving]);
+  }, [s.status, route.name, save, saving, discard]);
 
   return (
     <View style={styles.screen}>
@@ -136,11 +148,19 @@ export function RideView({ route }: { route: RouteRecord }) {
 
       <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
         <MetricsBar s={s} />
+        {session.trainer.source === 'waiting' ? (
+          <Text style={styles.warning}>
+            Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
+          </Text>
+        ) : null}
+        {session.trainer.source === 'simulator' ? (
+          <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text>
+        ) : null}
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
       </View>
 
       <View style={[styles.right, { right: edge.right, top: edge.top + 100 }]} pointerEvents="box-none">
-        {session.trainer.source === 'trainer' ? (
+        {session.trainer.source !== 'simulator' ? (
           <TrainerPanel
             status={session.trainer}
             difficultyPct={settings.trainerDifficultyPct}
@@ -208,6 +228,17 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     fontWeight: '600',
     fontSize: 12,
+  },
+  simBadge: {
+    alignSelf: 'center',
+    color: colors.text,
+    backgroundColor: colors.overlay,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 8,
+    fontWeight: '700',
+    fontSize: 11,
+    letterSpacing: 0.5,
   },
   paused: { color: colors.power, fontWeight: '800', textAlign: 'center', letterSpacing: 1 },
 });
