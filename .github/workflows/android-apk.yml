@@ -4,11 +4,16 @@ name: Android APK
 # necesidad de cuenta de Expo. Lanzar a mano desde la pestaña Actions.
 on:
   workflow_dispatch:
+    inputs:
+      all_abis:
+        description: 'Compilar para todas las arquitecturas (más lento). Por defecto solo arm64-v8a, la de casi todos los móviles y tablets actuales.'
+        type: boolean
+        default: false
 
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -20,6 +25,7 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
       - run: pnpm install --frozen-lockfile
       - name: Generar proyecto nativo
         working-directory: apps/mobile
@@ -29,7 +35,8 @@ jobs:
         env:
           # Opcional: secreto del repo con la clave de MapTiler (también se puede poner en Ajustes).
           EXPO_PUBLIC_MAPTILER_KEY: ${{ secrets.MAPTILER_KEY }}
-        run: ./gradlew assembleRelease --no-daemon
+          ARCHS: ${{ inputs.all_abis && 'armeabi-v7a,arm64-v8a,x86,x86_64' || 'arm64-v8a' }}
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=$ARCHS
       - uses: actions/upload-artifact@v4
         with:
           name: mapride-apk
