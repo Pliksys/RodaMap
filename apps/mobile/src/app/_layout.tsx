@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack.Screen name="activity/[id]" options={{ title: 'Actividad' }} />
             <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
             <Stack.Screen name="devices" options={{ title: 'Dispositivos' }} />
+            <Stack.Screen name="workout/[id]" options={{ title: 'Entreno' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>

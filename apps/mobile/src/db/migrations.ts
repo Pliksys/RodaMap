@@ -52,6 +52,25 @@ const MIGRATIONS: string[] = [
   ALTER TABLE routes ADD COLUMN max_grade REAL;
   ALTER TABLE routes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
   `,
+  // v3: entrenamientos estructurados
+  `
+  CREATE TABLE IF NOT EXISTS workouts (
+    id TEXT PRIMARY KEY NOT NULL,
+    name TEXT NOT NULL,
+    description TEXT,
+    author TEXT,
+    format TEXT NOT NULL,            -- 'zwo' | 'erg' | 'mrc' | 'fit' | 'mapride'
+    origin TEXT NOT NULL,            -- 'imported' | 'builtin' | 'created'
+    category TEXT,
+    duration_s REAL NOT NULL,
+    steps TEXT NOT NULL,             -- WorkoutStep[] en JSON
+    original_path TEXT,
+    favorite INTEGER NOT NULL DEFAULT 0,
+    created_at INTEGER NOT NULL
+  );
+  ALTER TABLE activities ADD COLUMN workout_id TEXT;
+  ALTER TABLE activities ADD COLUMN workout_name TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

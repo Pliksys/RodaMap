@@ -15,10 +15,23 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 1/6 |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 2/6 |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 2: entrenos estructurados
+
+- **Importar** entrenos `.zwo` (Zwift), `.erg`, `.mrc` y `.fit` (TrainingPeaks/Garmin;
+  con repeticiones y potencia en % de FTP o vatios) desde *Entrena*.
+- **Mis entrenamientos** y ficha de cada entreno: gráfica por zonas, duración, TSS, IF,
+  potencia media y lista de bloques.
+- **Rodar un entreno**: *sin mapa* (gráfica a pantalla completa) o *en una ruta* (la ruta
+  se repite en circuito hasta acabar el entreno). El rodillo va en **ERG** con el objetivo
+  de cada bloque (en bloques libres, modo pendiente); el bloque sólo avanza mientras se
+  rueda. Panel con bloque, objetivo, tiempo del bloque y total, siguiente objetivo,
+  **±5 % de intensidad** y **saltar bloque**; gráfica con la potencia real superpuesta.
+- Al terminar el entreno: guardar, seguir rodando o descartar.
 
 ### Fase 3 — parte 1: navegación
 
