@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.1.1 — 2026-11-26
+
 - Exportar `.fit` de cada actividad (ciclismo virtual, laps por vuelta, NP/IF/TSS).
 - Importar rutas GPX, TCX y FIT.
 - Ruta circular desde la ubicación (BRouter).
