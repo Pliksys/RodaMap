@@ -1,20 +1,31 @@
 # Changelog
 
-Versión visible de la app (`expo.version` en `apps/mobile/app.json`) + número de
-compilación entre paréntesis (lo incrementa Expo en cada build).
+Versión visible de la app (`expo.version` en `apps/mobile/app.json`) y número de
+compilación entre paréntesis (lo incrementa Expo en cada build). Se ven en **Perfil**
+(abajo) y en los informes de error.
 
-- **0.X.Y**: `Y` sube en cada entrega (PR que se compila para probar); `X` sube al
-  cerrar una fase.
-- La versión y la compilación instaladas se ven en **Perfil** (abajo) y en los informes
-  de error.
+## Cómo se publica una versión
 
-## 0.1.1 — fase 3, parte 5
+**Actions → Release → Run workflow**, eligiendo:
+
+- **patch** (0.1.0 → 0.1.1): una entrega o arreglos;
+- **minor** (0.1.x → 0.2.0): al cerrar una fase;
+- **major** (0.x → 1.0.0): versión "estable" o cambio grande.
+
+El workflow sube la versión, pasa lo de "Sin publicar" a la nueva versión, crea la
+etiqueta `vX.Y.Z` y la Release de GitHub y lanza la compilación (iOS, Android o ambas).
+Cada PR añade sus cambios en "Sin publicar".
+
+## [Sin publicar]
+
 - Exportar `.fit` de cada actividad (ciclismo virtual, laps por vuelta, NP/IF/TSS).
 - Importar rutas GPX, TCX y FIT.
 - Ruta circular desde la ubicación (BRouter).
 - Versión y compilación visibles en Perfil; informe de errores con la versión real.
+- Workflow de Release con versión semver (patch/minor/major), etiqueta y Release.
 
-## 0.1.0 — fases 1 a 3 (compilaciones 1–6)
+## 0.1.0 — 2026-11-26 (compilaciones 1–6)
+
 - (6) Arreglo del menú lateral (`emit` de undefined) · fase 3 parte 4: circuito,
   arranque/pausa/reanudación automáticos, resumen en pausa, ciclista animado.
 - (5) Expo 58.1 alineado y diagnóstico de errores · fase 3 parte 3: biblioteca de
