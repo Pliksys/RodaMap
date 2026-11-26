@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { AppState } from 'react-native';
 import {
+  AutoPauseController,
+  DEFAULT_AUTO_PAUSE,
   effectiveGrade,
   ResistanceController,
   RideEngine,
@@ -64,6 +66,11 @@ export interface RideSessionControls {
   engine: RideEngine;
   /** Estado del entreno estructurado (null si se rueda sin entreno). */
   workout: WorkoutState | null;
+  /** Por qué está en pausa (para la pantalla de resumen). */
+  pauseReason: 'user' | 'auto' | null;
+  /** Circuito: repetir la ruta al llegar al final. */
+  loop: boolean;
+  setLoop(loop: boolean): void;
   /** Potencia real por segundo del entreno (para la gráfica). */
   workoutActualW: readonly (number | null)[];
   skipWorkoutStep(): void;
@@ -117,6 +124,9 @@ export function useRideSession(
   );
   const actualRef = useRef<(number | null)[]>(workoutDef ? new Array(Math.ceil(totalDurationS(workoutDef))).fill(null) : []);
   const [workoutState, setWorkoutState] = useState<WorkoutState | null>(() => wk?.state() ?? null);
+  const [pauseReason, setPauseReason] = useState<'user' | 'auto' | null>(null);
+  const [loopState, setLoopState] = useState(engine.isLoop());
+  const autoRef = useRef(new AutoPauseController());
 
   const [snapshot, setSnapshot] = useState<RideSnapshot>(() => engine.snapshot());
   const [simProfile, setSimProfileState] = useState<SimulatedRiderProfile>(simTrainer.getProfile());
@@ -207,6 +217,26 @@ export function useRideSession(
         else ctrl.simulate(engine.currentGrade(), now);
       }
 
+      // --- Arranque / pausa / reanudación automáticos (sólo con rodillo real)
+      if (device) {
+        autoRef.current.setOptions({
+          ...DEFAULT_AUTO_PAUSE,
+          noPowerS: st.autoPauseSeconds,
+          autoStart: st.autoStart,
+        });
+        const action = autoRef.current.update({ status, powerW, cadenceRpm, speedMs: engine.snapshot().speedMs }, dt);
+        if (action === 'start') {
+          engine.start();
+          setStartedAt((t) => t ?? Date.now());
+        } else if (action === 'pause') {
+          engine.pause();
+          setPauseReason('auto');
+        } else if (action === 'resume') {
+          engine.start();
+          setPauseReason(null);
+        }
+      }
+
       const snap = engine.tick(dt, { powerW, cadenceRpm, heartRateBpm }, now);
       if (ws && wk && riding && !ws.finished) {
         const pos = Math.floor(totalDurationS(wk.workout) - ws.totalRemainingS);
@@ -257,7 +287,10 @@ export function useRideSession(
   // Pausa automática si la app pasa a segundo plano.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') engine.pause();
+      if (state !== 'active' && engine.getStatus() === 'riding') {
+        engine.pause();
+        setPauseReason('user');
+      }
     });
     return () => sub.remove();
   }, [engine]);
@@ -266,8 +299,21 @@ export function useRideSession(
     engine.start();
     setStartedAt((t) => t ?? Date.now());
   }, [engine]);
-  const pause = useCallback(() => engine.pause(), [engine]);
-  const resume = useCallback(() => engine.start(), [engine]);
+  const pause = useCallback(() => {
+    engine.pause();
+    setPauseReason('user');
+  }, [engine]);
+  const resume = useCallback(() => {
+    engine.start();
+    setPauseReason(null);
+  }, [engine]);
+  const setLoop = useCallback(
+    (v: boolean) => {
+      engine.setLoop(v);
+      setLoopState(v);
+    },
+    [engine],
+  );
   const finish = useCallback(() => {
     engine.finish();
     setSnapshot(engine.snapshot());
@@ -315,6 +361,9 @@ export function useRideSession(
     adjustErg,
     engine,
     workout: workoutState,
+    pauseReason,
+    loop: loopState,
+    setLoop,
     workoutActualW: actualRef.current,
     skipWorkoutStep,
     adjustWorkoutIntensity,

@@ -239,6 +239,15 @@ export class RideEngine {
     return this.samples;
   }
 
+  /** Activa o desactiva el circuito (repetir la ruta al llegar al final). */
+  setLoop(loop: boolean): void {
+    this.cfg.loop = loop;
+  }
+
+  isLoop(): boolean {
+    return this.cfg.loop;
+  }
+
   /** Tiempo en movimiento al inicio de cada vuelta (para los laps del .fit). */
   getLapStarts(): readonly number[] {
     return this.lapStartsS;

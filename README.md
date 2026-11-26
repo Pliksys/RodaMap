@@ -15,10 +15,20 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 3/6 |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 4/6 |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 4: sesión
+
+- Antes de empezar: **Hasta el final** (termina en meta) o **Circuito** (vuelve al inicio
+  y sigue hasta pulsar Terminar, contando vueltas).
+- Con rodillo real: **arranque automático** al pedalear, **pausa automática** (velocidad
+  0 o 10 s sin potencia, configurable) y **reanudación automática** al volver a pedalear.
+- **Pantalla de resumen** en pausa: tiempo, distancia, desnivel, velocidad media,
+  potencia media/normalizada/máx., kJ/kcal, pulso, cadencia y vueltas; *Seguir* / *Terminar*.
+- **Ciclista animado** en el mapa que pedalea a tu cadencia (color del maillot en Ajustes).
 
 ### Fase 3 — parte 3: biblioteca, tests, buscador y editor
 
