@@ -444,6 +444,8 @@ Alcance acordado con el usuario:
   (umbral ~20 W o cadencia > 0). La pantalla muestra tiempo, distancia, desnivel, vueltas,
   potencia media/máx/NP, pulso medio/máx, cadencia, kJ/kcal y velocidad media, con
   *Seguir* y *Terminar* (Guardar/Descartar). En un entreno, el bloque no avanza en pausa.
+- **Arranque automático**: la sesión empieza sola al detectar pedaleo (mismo umbral que la
+  reanudación: ~20 W o cadencia > 0), sin tener que pulsar *Empezar* (el botón sigue).
 - Importar rutas TCX y FIT.
 - Generación del `.fit` de actividad + historial + exportar/compartir.
 - **Ciclista animado** en el mapa en lugar de la flecha, con el pedaleo al ritmo de la
