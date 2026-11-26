@@ -465,13 +465,13 @@ Alcance acordado con el usuario:
     actualizan el FTP); **buscador** (duración, tipo, TSS, IF). Cada entreno muestra
     gráfica, duración, TSS e IF y *Empezar* (en ruta, en circuito o sin mapa).
   - **Perfil**: datos del ciclista y FTP, historial de actividades, dispositivos y ajustes.
-- Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
-
-### Fase posterior (sin número aún) — Planes y creador de entrenos
 - **Planes de entrenamiento** de varias semanas (p. ej. "Base aeróbica 4 semanas",
-  "Mejora FTP 6 semanas") con calendario y progreso.
-- **Creador/editor de entrenamientos** por bloques.
-- Inicio: curva de forma (CTL/ATL/TSB) y récords de potencia.
+  "Mejora FTP 6 semanas") con calendario, progreso y el entreno del día en Inicio.
+- **Creador/editor de entrenamientos** por bloques (en %FTP o vatios), que se guardan en
+  *Mis entrenamientos*.
+- **Curva de forma y récords** en Inicio: CTL/ATL/TSB (tipo TrainingPeaks) a partir del
+  TSS de las actividades y récords de potencia (5 s, 1′, 5′, 20′).
+- Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
 
 ### Fase 4 — Sincronización con Garmin
 - Backend FastAPI con proveedor `garminconnect` aislado, login con MFA, subida de .fit.
