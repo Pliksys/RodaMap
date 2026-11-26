@@ -88,6 +88,26 @@ export default function SettingsScreen() {
               <Switch value={settings.smoothPower} onValueChange={(v) => set({ smoothPower: v })} trackColor={{ true: colors.accent }} />
             </View>
           </Section>
+          <Section title="Sesión">
+            <View style={styles.row}>
+              <Text style={styles.label}>Empezar al pedalear</Text>
+              <Switch value={settings.autoStart} onValueChange={(v) => set({ autoStart: v })} trackColor={{ true: colors.accent }} />
+            </View>
+            <NumberField label="Pausa automática tras" unit="s" k="autoPauseSeconds" min={0} max={120} integer set={set} s={settings}
+              hint="Segundos sin potencia (0 = desactivada). También se pausa si la velocidad llega a 0. Se reanuda al pedalear. Sólo con rodillo real." />
+            <View style={styles.row}>
+              <Text style={styles.label}>Color del maillot</Text>
+              <View style={styles.swatches}>
+                {['#ff7a1a', '#ffd23f', '#ef4444', '#3b82f6', '#22c55e', '#8b5cf6', '#ec4899', '#f4f2ff'].map((c) => (
+                  <Pressable
+                    key={c}
+                    onPress={() => set({ jerseyColor: c })}
+                    style={[styles.swatch, { backgroundColor: c }, settings.jerseyColor === c && styles.swatchActive]}
+                  />
+                ))}
+              </View>
+            </View>
+          </Section>
           <Section title="Simulador (sin rodillo)">
             <NumberField label="Potencia inicial" unit="W" k="simDefaultPowerW" min={0} max={1000} integer set={set} s={settings} />
           </Section>
@@ -290,6 +310,9 @@ const styles = StyleSheet.create({
   hint: { color: colors.textDim, fontSize: 12 },
   error: { color: colors.danger, fontSize: 12, textAlign: 'right' },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 2 },
+  swatches: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 1 },
+  swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
+  swatchActive: { borderColor: '#fff' },
   segmentItem: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 6 },
   segmentActive: { backgroundColor: colors.accent },
   segmentText: { color: colors.text, fontWeight: '600' },

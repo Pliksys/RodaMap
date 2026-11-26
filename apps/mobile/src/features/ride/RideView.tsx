@@ -5,11 +5,11 @@ import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Alert, BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { estimateFtp, formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
 import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
-import { RiderMarker } from '../../components/RiderMarker';
+import { CyclistMarker } from '../../components/CyclistMarker';
 import { saveActivity } from '../../db/activities';
 import type { RouteRecord } from '../../db/routes';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
@@ -22,6 +22,7 @@ import { newId } from '../../util/id';
 import { WorkoutChart } from '../../components/WorkoutChart';
 import type { WorkoutRecord } from '../../db/workouts';
 import { MetricsBar } from './MetricsBar';
+import { PauseSummary } from './PauseSummary';
 import { WorkoutPanel } from './WorkoutPanel';
 import { SimulatorPanel } from './SimulatorPanel';
 import { TrainerPanel } from './TrainerPanel';
@@ -143,7 +144,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   }, [session]);
 
   const confirmFinish = useCallback(() => {
-    session.pause();
+    if (session.engine.getStatus() === 'riding') session.pause();
     Alert.alert('Terminar', '¿Terminar y guardar la actividad?', [
       { text: 'Seguir', style: 'cancel', onPress: () => session.resume() },
       {
@@ -227,7 +228,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       ) : (
         <>
           <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
-          <RiderMarker x={width / 2} y={markerY} />
+          <CyclistMarker x={width / 2} y={markerY} cadenceRpm={s.status === 'riding' ? s.cadenceRpm : 0} color={settings.jerseyColor} />
         </>
       )}
 
@@ -276,6 +277,22 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         style={[styles.left, { left: edge.left, top: edge.top + panelTop }, compact && { width: 104, gap: 6 }]}
         pointerEvents="box-none"
       >
+        {s.status === 'ready' && !workout && !mapless && (
+          <View style={styles.modeBox}>
+            <Text style={styles.modeTitle}>RUTA</Text>
+            <View style={styles.segment}>
+              <Pressable style={[styles.seg, !session.loop && styles.segActive]} onPress={() => session.setLoop(false)}>
+                <Text style={styles.segText}>Hasta el final</Text>
+              </Pressable>
+              <Pressable style={[styles.seg, session.loop && styles.segActive]} onPress={() => session.setLoop(true)}>
+                <Text style={styles.segText}>Circuito</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+        {s.status === 'ready' && session.trainer.source === 'trainer' && settings.autoStart && (
+          <Text style={styles.autoHint}>Empieza al pedalear</Text>
+        )}
         {s.status === 'ready' && <Button title="Empezar" onPress={session.start} compact={compact} />}
         {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} compact={compact} />}
         {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} compact={compact} />}
@@ -283,7 +300,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
           <Button title="Terminar" variant="danger" onPress={confirmFinish} compact={compact} />
         )}
         {s.status === 'ready' && <Button title="Salir" variant="secondary" onPress={() => router.back()} compact={compact} />}
-        {s.status === 'paused' && <Text style={styles.paused}>EN PAUSA</Text>}
+
       </View>
 
       {!mapless && (
@@ -317,12 +334,28 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
           />
         </View>
       )}
+      {s.status === 'paused' && (
+        <PauseSummary
+          engine={session.engine}
+          reason={session.pauseReason}
+          autoResume={session.trainer.source === 'trainer'}
+          onResume={session.resume}
+          onFinish={confirmFinish}
+        />
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
+  modeBox: { backgroundColor: colors.overlay, borderRadius: 12, padding: 6, gap: 4 },
+  modeTitle: { color: colors.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
+  segment: { gap: 4 },
+  seg: { paddingVertical: 6, borderRadius: 8, alignItems: 'center', backgroundColor: colors.surfaceAlt },
+  segActive: { backgroundColor: colors.accent },
+  segText: { color: colors.text, fontWeight: '700', fontSize: 12 },
+  autoHint: { color: colors.cta, fontWeight: '700', fontSize: 12, textAlign: 'center' },
   maplessBg: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' },
   top: { position: 'absolute', gap: 6 },
   right: { position: 'absolute' },

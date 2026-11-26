@@ -32,6 +32,12 @@ export interface AppSettings {
   trainerApplyDescents: boolean;
   /** Mostrar la potencia promediada a 3 s. */
   smoothPower: boolean;
+  /** Empezar la sesión sola al pedalear (con rodillo real). */
+  autoStart: boolean;
+  /** Segundos sin potencia para la pausa automática (0 = desactivada). */
+  autoPauseSeconds: number;
+  /** Color del maillot del ciclista en el mapa. */
+  jerseyColor: string;
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -55,6 +61,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   trainerDifficultyPct: 50,
   trainerApplyDescents: true,
   smoothPower: true,
+  autoStart: true,
+  autoPauseSeconds: 10,
+  jerseyColor: '#ff7a1a',
 };
 
 const KEY = 'appSettings';

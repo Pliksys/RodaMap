@@ -6,8 +6,7 @@ import { colors } from '../../theme';
 export default function TabsLayout() {
   return (
     <Tabs
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tabBar={(props) => <TabRail {...(props as any)} />}
+      tabBar={(props) => <TabRail {...props} />}
       screenOptions={{
         headerShown: false,
         tabBarPosition: 'left',
