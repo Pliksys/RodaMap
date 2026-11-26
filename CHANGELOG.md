@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.0 — 2026-11-26
+
 - **Planes de entrenamiento**: Base aeróbica 4 sem, Mejora de FTP 6 sem (con tests),
   Bloque VO2max 4 sem y Mantenimiento 2 días; calendario por semanas con estado de cada
   sesión (hecha, hoy, pendiente, perdida), progreso y *empezar hoy / el lunes*.
