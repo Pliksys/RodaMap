@@ -10,6 +10,7 @@ import { Icon } from '../../components/Icon';
 import { listActivities, type ActivitySummary } from '../../db/activities';
 import { useSettings } from '../../state/settings';
 import { colors } from '../../theme';
+import { appVersionLabel } from '../../util/version';
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' });
 
@@ -94,6 +95,7 @@ export default function ProfileTab() {
           </View>
         </View>
       </View>
+      <Text style={styles.version}>MapRide {appVersionLabel()}</Text>
     </ScrollView>
   );
 }
@@ -111,6 +113,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
   content: { padding: 16, gap: 14 },
   h1: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  version: { color: colors.textDim, textAlign: 'center', fontSize: 12, marginTop: 8 },
   columns: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
   column: { flex: 1, gap: 14 },
   card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, gap: 12 },
