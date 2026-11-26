@@ -9,10 +9,11 @@ interface Props {
   difficultyPct: number;
   onMode(mode: TrainerControlMode): void;
   onAdjustErg(deltaW: number): void;
+  compact?: boolean;
 }
 
 /** Panel lateral con el rodillo real: modo pendiente/ERG y objetivo. */
-export const TrainerPanel = memo(function TrainerPanel({ status, difficultyPct, onMode, onAdjustErg }: Props) {
+export const TrainerPanel = memo(function TrainerPanel({ status, difficultyPct, onMode, onAdjustErg, compact }: Props) {
   const erg = status.mode === 'erg';
   return (
     <View style={styles.panel}>
@@ -25,12 +26,12 @@ export const TrainerPanel = memo(function TrainerPanel({ status, difficultyPct, 
       </View>
       {erg ? (
         <>
-          <Step label="+25" onPress={() => onAdjustErg(25)} />
+          {!compact && <Step label="+25" onPress={() => onAdjustErg(25)} />}
           <Step label="+5" onPress={() => onAdjustErg(5)} />
           <Text style={styles.target}>{status.ergTargetW}</Text>
           <Text style={styles.unit}>W objetivo</Text>
           <Step label="−5" onPress={() => onAdjustErg(-5)} />
-          <Step label="−25" onPress={() => onAdjustErg(-25)} />
+          {!compact && <Step label="−25" onPress={() => onAdjustErg(-25)} />}
         </>
       ) : (
         <>

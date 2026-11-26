@@ -3,10 +3,10 @@
 App móvil de entrenamiento indoor para rodillo inteligente: el ciclista avanza sobre
 una ruta real en un mapa satélite, con potencia, velocidad virtual (modelo físico),
 pulso, perfil de altimetría y —más adelante— entrenos estructurados y sincronización
-con Garmin. Uso personal, no comercial. Android primero, en horizontal (tablet y móvil).
+con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y móvil).
 
 - Arquitectura, decisiones y roadmap: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)
-- Instalar en Android sin Play Store: [`docs/INSTALACION.md`](docs/INSTALACION.md)
+- Instalar en Android (APK) e iPhone (TestFlight): [`docs/INSTALACION.md`](docs/INSTALACION.md)
 
 ## Estado
 

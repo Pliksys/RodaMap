@@ -8,15 +8,25 @@ interface Props {
   unit?: string;
   color?: string;
   large?: boolean;
+  compact?: boolean;
 }
 
-export const MetricTile = memo(function MetricTile({ label, value, unit, color, large }: Props) {
+export const MetricTile = memo(function MetricTile({ label, value, unit, color, large, compact }: Props) {
   return (
     <View style={styles.tile}>
-      <Text style={styles.label} numberOfLines={1}>
+      <Text style={[styles.label, compact && styles.labelCompact]} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={[styles.value, large && styles.valueLarge, color ? { color } : null]} numberOfLines={1}>
+      <Text
+        style={[
+          styles.value,
+          large && styles.valueLarge,
+          compact && (large ? styles.valueLargeCompact : styles.valueCompact),
+          color ? { color } : null,
+        ]}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+      >
         {value}
         {unit ? <Text style={styles.unit}> {unit}</Text> : null}
       </Text>
@@ -34,5 +44,8 @@ const styles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   valueLarge: { fontSize: 34 },
+  valueCompact: { fontSize: 17 },
+  valueLargeCompact: { fontSize: 23 },
+  labelCompact: { fontSize: 9 },
   unit: { fontSize: 13, fontWeight: '500', color: colors.textDim },
 });

@@ -8,10 +8,11 @@ interface Props {
   ftpW: number;
   onAdjust(deltaW: number): void;
   onProfile(profile: SimulatedRiderProfile): void;
+  compact?: boolean;
 }
 
 /** Panel lateral para controlar la potencia simulada (sin hardware). */
-export const SimulatorPanel = memo(function SimulatorPanel({ profile, ftpW, onAdjust, onProfile }: Props) {
+export const SimulatorPanel = memo(function SimulatorPanel({ profile, ftpW, onAdjust, onProfile, compact }: Props) {
   const manual = profile.kind === 'manual';
   const intervals: SimulatedRiderProfile = {
     kind: 'intervals',
@@ -25,12 +26,12 @@ export const SimulatorPanel = memo(function SimulatorPanel({ profile, ftpW, onAd
       <Text style={styles.title}>SIMULADOR</Text>
       {manual ? (
         <>
-          <Step label="+50" onPress={() => onAdjust(50)} />
+          {!compact && <Step label="+50" onPress={() => onAdjust(50)} />}
           <Step label="+10" onPress={() => onAdjust(10)} />
           <Text style={styles.target}>{profile.powerW}</Text>
           <Text style={styles.unit}>W objetivo</Text>
           <Step label="−10" onPress={() => onAdjust(-10)} />
-          <Step label="−50" onPress={() => onAdjust(-50)} />
+          {!compact && <Step label="−50" onPress={() => onAdjust(-50)} />}
         </>
       ) : (
         <Text style={styles.intervals}>

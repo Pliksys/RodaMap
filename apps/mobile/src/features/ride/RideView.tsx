@@ -25,12 +25,17 @@ import { TrainerPanel } from './TrainerPanel';
 import { useRideSession } from './useRideSession';
 
 const PROFILE_HEIGHT = 96;
+const PROFILE_HEIGHT_COMPACT = 52;
+/** Pantallas bajas en horizontal (móviles, iPhone): interfaz compacta. */
+const COMPACT_MAX_HEIGHT = 520;
 
 export function RideView({ route, useSimulator }: { route: RouteRecord; useSimulator: boolean }) {
   useKeepAwake();
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
   const { width, height } = useWindowDimensions();
+  const compact = height < COMPACT_MAX_HEIGHT;
+  const panelTop = compact ? 66 : 100;
   // Las barras del sistema se ocultan al rodar; si el usuario las saca con un
   // gesto, los márgenes de zona segura evitan que tapen el overlay.
   const insets = useSafeAreaInsets();
@@ -147,7 +152,7 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
       <RiderMarker x={width / 2} y={markerY} />
 
       <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
-        <MetricsBar s={s} />
+        <MetricsBar s={s} compact={compact} />
         {session.trainer.source === 'waiting' ? (
           <Text style={styles.warning}>
             Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
@@ -159,13 +164,14 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
       </View>
 
-      <View style={[styles.right, { right: edge.right, top: edge.top + 100 }]} pointerEvents="box-none">
+      <View style={[styles.right, { right: edge.right, top: edge.top + panelTop }]} pointerEvents="box-none">
         {session.trainer.source !== 'simulator' ? (
           <TrainerPanel
             status={session.trainer}
             difficultyPct={settings.trainerDifficultyPct}
             onMode={session.setTrainerMode}
             onAdjustErg={session.adjustErg}
+            compact={compact}
           />
         ) : (
           <SimulatorPanel
@@ -173,18 +179,22 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
             ftpW={settings.ftpW}
             onAdjust={session.adjustPower}
             onProfile={session.setSimProfile}
+            compact={compact}
           />
         )}
       </View>
 
-      <View style={[styles.left, { left: edge.left, top: edge.top + 100 }]} pointerEvents="box-none">
-        {s.status === 'ready' && <Button title="Empezar" onPress={session.start} />}
-        {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} />}
-        {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} />}
+      <View
+        style={[styles.left, { left: edge.left, top: edge.top + panelTop }, compact && { width: 104, gap: 6 }]}
+        pointerEvents="box-none"
+      >
+        {s.status === 'ready' && <Button title="Empezar" onPress={session.start} compact={compact} />}
+        {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} compact={compact} />}
+        {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} compact={compact} />}
         {s.status !== 'ready' && s.status !== 'finished' && (
-          <Button title="Terminar" variant="danger" onPress={confirmFinish} />
+          <Button title="Terminar" variant="danger" onPress={confirmFinish} compact={compact} />
         )}
-        {s.status === 'ready' && <Button title="Salir" variant="secondary" onPress={() => router.back()} />}
+        {s.status === 'ready' && <Button title="Salir" variant="secondary" onPress={() => router.back()} compact={compact} />}
         {s.status === 'paused' && <Text style={styles.paused}>EN PAUSA</Text>}
       </View>
 
@@ -197,7 +207,7 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
             Faltan {formatDistance(s.remainingM, true)} · {Math.round(s.progress * 100)} %
           </Text>
         </View>
-        <ElevationProfile route={route.data} distanceM={s.distanceM} height={PROFILE_HEIGHT} />
+        <ElevationProfile route={route.data} distanceM={s.distanceM} height={compact ? PROFILE_HEIGHT_COMPACT : PROFILE_HEIGHT} showLabels={!compact} />
       </View>
     </View>
   );
