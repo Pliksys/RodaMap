@@ -1,8 +1,10 @@
 import { Stack, ThemeProvider, DarkTheme } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { Suspense } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { Suspense, useEffect } from 'react';
+import { ActivityIndicator, Alert, Share, View } from 'react-native';
+import { formatError, installGlobalErrorHandler, takeLastError } from '../diagnostics/errors';
+import { ErrorScreen } from '../diagnostics/ErrorScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DATABASE_NAME, initDatabase } from '../db/init';
 import { colors } from '../theme';
@@ -20,8 +22,25 @@ function Loading() {
   );
 }
 
+// Errores de JavaScript: se guardan antes de que la app se cierre.
+installGlobalErrorHandler();
+
+/** Las pantallas que fallan al dibujarse muestran el error en lugar de cerrar la app. */
+export const ErrorBoundary = ErrorScreen;
+
 export default function RootLayout() {
   const insets = useSafeAreaInsets();
+
+  // Si la última vez se cerró por un error, mostrarlo y permitir compartirlo.
+  useEffect(() => {
+    const last = takeLastError();
+    if (!last) return;
+    const text = formatError(last);
+    Alert.alert('La app se cerró por un error', last.message, [
+      { text: 'Cerrar', style: 'cancel' },
+      { text: 'Compartir', onPress: () => void Share.share({ message: text }) },
+    ]);
+  }, []);
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
@@ -51,6 +70,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
             <Stack.Screen name="devices" options={{ title: 'Dispositivos' }} />
             <Stack.Screen name="workout/[id]" options={{ title: 'Entreno' }} />
+            <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>
