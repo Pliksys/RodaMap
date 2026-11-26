@@ -58,8 +58,9 @@
     },
     "extra": {
       "eas": {
-        "projectId": "f5efacd2-e938-4438-8663-93dbe3b978ee"
+        "projectId": "a8825462-49fe-487a-9003-b71afe957fdc"
       }
-    }
+    },
+    "owner": "pliksys"
   }
 }
