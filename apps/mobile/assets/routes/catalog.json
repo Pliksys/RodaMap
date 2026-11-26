@@ -8,7 +8,16 @@
       "region": "Isère, Francia",
       "description": "Las 21 curvas desde Le Bourg-d'Oisans.",
       "gpx": "alpe-dhuez.gpx",
-      "waypoints": [[6.0302, 45.0553], [6.07, 45.0921]],
+      "waypoints": [
+        [
+          6.0302,
+          45.0553
+        ],
+        [
+          6.07,
+          45.0921
+        ]
+      ],
       "source": "Generada con BRouter (© OpenStreetMap, elevación SRTM). Aproximada: sustituir por GPX real."
     },
     {
@@ -18,7 +27,16 @@
       "region": "Vaucluse, Francia",
       "description": "La vertiente clásica por el bosque y Chalet Reynard.",
       "gpx": "mont-ventoux-bedoin.gpx",
-      "waypoints": [[5.1788, 44.124], [5.2786, 44.1739]],
+      "waypoints": [
+        [
+          5.1788,
+          44.124
+        ],
+        [
+          5.2786,
+          44.1739
+        ]
+      ],
       "source": "Generada con BRouter (© OpenStreetMap, elevación SRTM). Aproximada: sustituir por GPX real."
     },
     {
@@ -28,7 +46,20 @@
       "region": "Hautes-Pyrénées, Francia",
       "description": "Vertiente oeste por Barèges.",
       "gpx": "tourmalet-luz.gpx",
-      "waypoints": [[-0.0036, 42.8726], [0.065, 42.897], [0.1455, 42.9086]],
+      "waypoints": [
+        [
+          -0.0036,
+          42.8726
+        ],
+        [
+          0.065,
+          42.897
+        ],
+        [
+          0.1455,
+          42.9086
+        ]
+      ],
       "source": "Generada con BRouter (© OpenStreetMap, elevación SRTM). Aproximada: sustituir por GPX real."
     },
     {
@@ -38,7 +69,16 @@
       "region": "Marina Alta, Alicante",
       "description": "El puerto de entrenamiento de los profesionales en la Costa Blanca.",
       "gpx": "coll-de-rates-parcent.gpx",
-      "waypoints": [[-0.0646, 38.7448], [-0.0595, 38.7236]],
+      "waypoints": [
+        [
+          -0.0646,
+          38.7448
+        ],
+        [
+          -0.0595,
+          38.7236
+        ]
+      ],
       "source": "Generada con BRouter (© OpenStreetMap, elevación SRTM). Aproximada: sustituir por GPX real."
     },
     {
@@ -48,8 +88,97 @@
       "region": "Valencia",
       "description": "Llano junto a la Albufera, ideal para rodar en zona 2.",
       "gpx": "albufera-pinedo-el-palmar.gpx",
-      "waypoints": [[-0.336, 39.42], [-0.3329, 39.3832], [-0.3177, 39.3116]],
+      "waypoints": [
+        [
+          -0.336,
+          39.42
+        ],
+        [
+          -0.3329,
+          39.3832
+        ],
+        [
+          -0.3177,
+          39.3116
+        ]
+      ],
       "source": "Generada con BRouter (© OpenStreetMap, elevación SRTM). Aproximada: sustituir por GPX real."
+    },
+    {
+      "id": "circuito-ricardo-tormo",
+      "name": "Circuit Ricardo Tormo (Cheste)",
+      "category": "circuitos",
+      "region": "Cheste, Valencia",
+      "description": "Trazado de Gran Premio, sentido antihorario. Ideal para vueltas y series.",
+      "gpx": "circuito-ricardo-tormo.gpx",
+      "osmCircuit": {
+        "bbox": [
+          39.475,
+          -0.64,
+          39.495,
+          -0.615
+        ],
+        "targetLengthM": 4005,
+        "direction": "ccw"
+      },
+      "source": "Trazado de © OpenStreetMap (highway=raceway), elevación Terrarium (AWS). Aproximado."
+    },
+    {
+      "id": "circuito-barcelona-catalunya",
+      "name": "Circuit de Barcelona-Catalunya (Montmeló)",
+      "category": "circuitos",
+      "region": "Montmeló, Barcelona",
+      "description": "Trazado de Gran Premio, sentido horario.",
+      "gpx": "circuito-barcelona-catalunya.gpx",
+      "osmCircuit": {
+        "bbox": [
+          41.56,
+          2.245,
+          41.575,
+          2.27
+        ],
+        "targetLengthM": 4657,
+        "direction": "cw"
+      },
+      "source": "Trazado de © OpenStreetMap (highway=raceway), elevación Terrarium (AWS). Aproximado."
+    },
+    {
+      "id": "circuito-motorland-aragon",
+      "name": "MotorLand Aragón",
+      "category": "circuitos",
+      "region": "Alcañiz, Teruel",
+      "description": "Trazado largo (~5,3 km), sentido antihorario.",
+      "gpx": "circuito-motorland-aragon.gpx",
+      "osmCircuit": {
+        "bbox": [
+          41.06,
+          -0.225,
+          41.09,
+          -0.18
+        ],
+        "targetLengthM": 5345,
+        "direction": "ccw"
+      },
+      "source": "Trazado de © OpenStreetMap (highway=raceway), elevación Terrarium (AWS). Aproximado."
+    },
+    {
+      "id": "circuito-jarama",
+      "name": "Circuito del Jarama",
+      "category": "circuitos",
+      "region": "San Sebastián de los Reyes, Madrid",
+      "description": "Trazado clásico, sentido horario.",
+      "gpx": "circuito-jarama.gpx",
+      "osmCircuit": {
+        "bbox": [
+          40.61,
+          -3.595,
+          40.63,
+          -3.575
+        ],
+        "targetLengthM": 3850,
+        "direction": "cw"
+      },
+      "source": "Trazado de © OpenStreetMap (highway=raceway), elevación Terrarium (AWS). Aproximado."
     }
   ]
 }

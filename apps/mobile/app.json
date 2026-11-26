@@ -10,23 +10,29 @@
     "backgroundColor": "#0f1115",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.mapride.app",
+      "bundleIdentifier": "com.pliksys.mapride",
       "requireFullScreen": true,
       "infoPlist": {
         "UIBackgroundModes": [
           "bluetooth-central"
-        ]
+        ],
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "buildNumber": "1",
+      "config": {
+        "usesNonExemptEncryption": false
       }
     },
     "android": {
-      "package": "com.mapride.app",
+      "package": "com.pliksys.mapride",
       "adaptiveIcon": {
         "backgroundColor": "#0f1115",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
     },
     "plugins": [
       "expo-router",

@@ -3,10 +3,10 @@
 App móvil de entrenamiento indoor para rodillo inteligente: el ciclista avanza sobre
 una ruta real en un mapa satélite, con potencia, velocidad virtual (modelo físico),
 pulso, perfil de altimetría y —más adelante— entrenos estructurados y sincronización
-con Garmin. Uso personal, no comercial. Android primero, en horizontal (tablet y móvil).
+con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y móvil).
 
 - Arquitectura, decisiones y roadmap: [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md)
-- Instalar en Android sin Play Store: [`docs/INSTALACION.md`](docs/INSTALACION.md)
+- Instalar en Android (APK) e iPhone (TestFlight): [`docs/INSTALACION.md`](docs/INSTALACION.md)
 
 ## Estado
 
@@ -35,9 +35,10 @@ con Garmin. Uso personal, no comercial. Android primero, en horizontal (tablet y
 
 ### Qué hace la fase 1
 
-- **Biblioteca de rutas** con filtros (puertos, Valencia/Alicante, triatlón, importadas)
-  y 5 rutas precargadas: Alpe d'Huez, Mont Ventoux (Bédoin), Tourmalet (Luz),
-  Coll de Rates (Parcent) y Pinedo–El Saler–El Palmar.
+- **Biblioteca de rutas** con filtros (puertos, Valencia/Alicante, circuitos, triatlón,
+  importadas) y 9 rutas precargadas: Alpe d'Huez, Mont Ventoux (Bédoin), Tourmalet (Luz),
+  Coll de Rates (Parcent), Pinedo–El Saler–El Palmar y los circuitos Ricardo Tormo
+  (Cheste), Barcelona-Catalunya (Montmeló), MotorLand Aragón y Jarama.
 - **Importar GPX** desde el selector de archivos (tracks o rutas, con o sin elevación).
 - **Detalle de ruta**: mapa, perfil coloreado por pendiente y tiempo estimado al 75 % del FTP.
 - **Pantalla de pedaleo** en horizontal: mapa a pantalla completa con cámara que sigue
@@ -70,6 +71,7 @@ packages/core/      Lógica pura TS (sin React Native), con tests
   src/devices/      Contratos de dispositivos, simuladores y protocolos BLE (FTMS, CPS, HRS)
   src/control/      Control de resistencia del rodillo (frecuencia, dificultad, ERG)
 tools/              build-routes.ts: genera rutas precargadas (BRouter + OSM + SRTM)
+                    y circuitos desde las vías highway=raceway de OSM + DEM Terrarium
 docs/               Arquitectura e instalación
 ```
 
@@ -95,6 +97,12 @@ pnpm build:routes            # genera los GPX que falten (BRouter) y el JSON de 
 pnpm build:routes --refresh  # regenera también los GPX de BRouter
 ```
 
+Los circuitos (`osmCircuit` en el catálogo) se reconstruyen desde OpenStreetMap: se
+unen los tramos `highway=raceway`, se elige la vuelta más parecida a la longitud oficial,
+se orienta en el sentido de carrera, empieza a la altura del pit lane y se le añade la
+altitud de las teselas Terrarium. Si Overpass está saturado, se puede usar una respuesta
+guardada: `OSM_RACEWAYS_FILE=raceways.json pnpm build:routes --refresh`.
+
 Para usar un GPX real (de Strava/Garmin), cópialo a `apps/mobile/assets/routes/` con
 el nombre indicado en `gpx` (o añade una entrada nueva sin `waypoints`) y vuelve a
 ejecutar el script. La app actualiza su biblioteca al detectar el cambio.
@@ -108,4 +116,5 @@ ejecutar el script. La app actualiza su biblioteca al detectar el cambio.
 ## Créditos de datos
 
 Mapas © OpenStreetMap contributors, OpenFreeMap, MapTiler. Rutas precargadas
-generadas con BRouter sobre datos OSM (ODbL) con elevación SRTM.
+generadas con BRouter sobre datos OSM (ODbL) con elevación SRTM; circuitos a partir de
+OSM con elevación de las teselas Terrarium (AWS Open Data).

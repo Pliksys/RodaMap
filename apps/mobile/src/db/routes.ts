@@ -1,11 +1,12 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 import type { ProcessedRoute } from '@mapride/core';
 
-export type RouteCategory = 'puertos' | 'valencia-alicante' | 'triatlon' | 'importadas';
+export type RouteCategory = 'puertos' | 'valencia-alicante' | 'circuitos' | 'triatlon' | 'importadas';
 
 export const CATEGORY_LABELS: Record<RouteCategory, string> = {
   puertos: 'Puertos míticos',
   'valencia-alicante': 'Valencia / Alicante',
+  circuitos: 'Circuitos',
   triatlon: 'Triatlón',
   importadas: 'Importadas',
 };

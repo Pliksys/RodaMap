@@ -10,14 +10,17 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseGpx, processRoute, type RawRoutePoint } from '@mapride/core';
+import { haversineDistance, interpolateLatLng, parseGpx, processRoute, type LatLng, type RawRoutePoint } from '@mapride/core';
+import { DemSampler } from './dem';
+import { buildCircuit } from './osm-circuit';
+import { fetchRaceways } from './overpass';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ROUTES_DIR = join(ROOT, 'apps/mobile/assets/routes');
 const OUT_FILE = join(ROOT, 'apps/mobile/src/data/builtin-routes.json');
 const BROUTER_URL = process.env.BROUTER_URL ?? 'https://brouter.de/brouter';
 
-export type RouteCategory = 'puertos' | 'valencia-alicante' | 'triatlon';
+export type RouteCategory = 'puertos' | 'valencia-alicante' | 'triatlon' | 'circuitos';
 
 interface CatalogEntry {
   id: string;
@@ -27,10 +30,17 @@ interface CatalogEntry {
   description: string;
   gpx: string;
   waypoints?: [number, number][];
+  /** Circuito de carreras: se reconstruye desde las vías highway=raceway de OSM. */
+  osmCircuit?: {
+    /** [sur, oeste, norte, este] */
+    bbox: [number, number, number, number];
+    targetLengthM: number;
+    direction?: 'cw' | 'ccw';
+  };
   source: string;
 }
 
-export interface BuiltinRoute extends Omit<CatalogEntry, 'waypoints' | 'gpx'> {
+export interface BuiltinRoute extends Omit<CatalogEntry, 'waypoints' | 'gpx' | 'osmCircuit'> {
   /** [lat, lon, ele] redondeados. */
   points: [number, number, number | null][];
 }
@@ -60,10 +70,34 @@ ${pts}
 async function fetchBrouter(waypoints: [number, number][]): Promise<[number, number, number?][]> {
   const lonlats = waypoints.map(([lon, lat]) => `${lon},${lat}`).join('|');
   const url = `${BROUTER_URL}?lonlats=${lonlats}&profile=fastbike&alternativeidx=0&format=geojson`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`BRouter respondió ${res.status}: ${await res.text()}`);
   const json = (await res.json()) as { features: { geometry: { coordinates: [number, number, number?][] } }[] };
   return json.features[0]!.geometry.coordinates;
+}
+
+/** Inserta puntos para que ningún tramo supere `maxStepM` (para muestrear el DEM). */
+export function densify(pts: LatLng[], maxStepM: number): LatLng[] {
+  const out: LatLng[] = [];
+  for (let i = 0; i < pts.length; i++) {
+    const p = pts[i]!;
+    if (i > 0) {
+      const prev = pts[i - 1]!;
+      const n = Math.floor(haversineDistance(prev, p) / maxStepM);
+      for (let k = 1; k <= n; k++) out.push(interpolateLatLng(prev, p, k / (n + 1)));
+    }
+    out.push(p);
+  }
+  return out;
+}
+
+async function buildOsmCircuit(c: NonNullable<CatalogEntry['osmCircuit']>): Promise<[number, number, number][]> {
+  const ways = await fetchRaceways(c.bbox);
+  console.log(`  · ${ways.length} vías de OSM; muestreando elevación…`);
+  const loop = densify(buildCircuit(ways, { targetLengthM: c.targetLengthM, direction: c.direction }), 20);
+  const dem = new DemSampler();
+  const eles = await Promise.all(loop.map((p) => dem.elevation(p)));
+  return loop.map((p, i) => [p.lon, p.lat, eles[i]!]);
 }
 
 export const compactPoints = (pts: RawRoutePoint[]): BuiltinRoute['points'] =>
@@ -82,7 +116,10 @@ async function main() {
 
   for (const entry of catalog.routes) {
     const gpxPath = join(ROUTES_DIR, entry.gpx);
-    if ((!existsSync(gpxPath) || refresh) && entry.waypoints) {
+    if ((!existsSync(gpxPath) || refresh) && entry.osmCircuit) {
+      console.log(`↻ ${entry.id}: reconstruyendo el circuito desde OSM…`);
+      writeFileSync(gpxPath, toGpx(entry.name, entry.source, await buildOsmCircuit(entry.osmCircuit)));
+    } else if ((!existsSync(gpxPath) || refresh) && entry.waypoints) {
       console.log(`↻ ${entry.id}: generando con BRouter…`);
       const coords = await fetchBrouter(entry.waypoints);
       writeFileSync(gpxPath, toGpx(entry.name, entry.source, coords));
@@ -97,7 +134,7 @@ async function main() {
       `✓ ${entry.id.padEnd(28)} ${(processed.totalDistanceM / 1000).toFixed(1).padStart(6)} km` +
         `  +${Math.round(processed.totalAscentM)} m  (${parsed.points.length} puntos)`,
     );
-    const { waypoints: _w, gpx: _g, ...meta } = entry;
+    const { waypoints: _w, gpx: _g, osmCircuit: _o, ...meta } = entry;
     out.push({ ...meta, points: compactPoints(parsed.points) });
   }
 
