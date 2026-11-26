@@ -1,11 +1,12 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { formatDistance, routeToLineString, steadyStateSpeed, formatDuration } from '@mapride/core';
 import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
-import { CATEGORY_LABELS, deleteRoute, getRoute, type RouteRecord } from '../../db/routes';
+import { CATEGORY_LABELS, deleteRoute, getRoute, setFavorite, type RouteRecord } from '../../db/routes';
+import { Icon } from '../../components/Icon';
 import { RoutePreviewMap } from '../../map/maplibre/RoutePreviewMap';
 import { physicsFromSettings, useSettings } from '../../state/settings';
 import { useDevices } from '../../state/devices';
@@ -68,7 +69,18 @@ export default function RouteDetailScreen() {
       </View>
       <ScrollView style={styles.right} contentContainerStyle={{ gap: 14, padding: 16 }}>
         <Text style={styles.category}>{CATEGORY_LABELS[route.category]}</Text>
-        <Text style={styles.title}>{route.name}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Text style={[styles.title, { flex: 1 }]}>{route.name}</Text>
+          <Pressable
+            hitSlop={10}
+            onPress={async () => {
+              await setFavorite(db, route.id, !route.favorite);
+              setRoute({ ...route, favorite: !route.favorite });
+            }}
+          >
+            <Icon name={route.favorite ? 'star' : 'starOutline'} size={28} color={route.favorite ? colors.power : colors.textDim} />
+          </Pressable>
+        </View>
         {route.region ? <Text style={styles.dim}>{route.region}</Text> : null}
         {route.description ? <Text style={styles.text}>{route.description}</Text> : null}
 

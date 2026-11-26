@@ -13,3 +13,5 @@ export * from './util/rolling-average';
 export * from './devices/sensor-hub';
 export * from './devices/ble';
 export * from './control/resistance-controller';
+export * from './route/estimate';
+export * from './stats/weekly';

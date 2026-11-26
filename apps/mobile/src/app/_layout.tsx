@@ -40,7 +40,7 @@ export default function RootLayout() {
               },
             }}
           >
-            <Stack.Screen name="index" options={{ title: 'MapRide' }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="route/[id]" options={{ title: 'Ruta' }} />
             <Stack.Screen
               name="ride/[id]"

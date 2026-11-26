@@ -22,6 +22,7 @@ export default function SettingsScreen() {
       <View style={styles.columns}>
         <View style={styles.column}>
           <Section title="Ciclista">
+            <NameField value={settings.riderName} onChange={(v) => set({ riderName: v })} />
             <NumberField label="Peso ciclista" unit="kg" k="riderMassKg" min={30} max={200} set={set} s={settings} />
             <NumberField label="Peso bici" unit="kg" k="bikeMassKg" min={3} max={30} set={set} s={settings} />
             <NumberField label="FTP" unit="W" k="ftpW" min={50} max={600} integer set={set} s={settings} />
@@ -168,6 +169,27 @@ function NumberField({ label, unit, k, min, max, integer, hint, s, set }: Number
       </View>
       {error ? <Text style={styles.error}>Valor entre {fmt(min)} y {fmt(max)}</Text> : null}
       {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
+  );
+}
+
+function NameField({ value, onChange }: { value: string; onChange(v: string): void }) {
+  const [text, setText] = useState(value);
+  return (
+    <View style={styles.row}>
+      <Text style={styles.label}>Nombre</Text>
+      <TextInput
+        style={[styles.input, { width: 200, textAlign: 'left' }]}
+        value={text}
+        placeholder="Tu nombre"
+        placeholderTextColor={colors.textDim}
+        onChangeText={(t) => {
+          setText(t);
+          onChange(t.trim());
+        }}
+        returnKeyType="done"
+        autoCapitalize="words"
+      />
     </View>
   );
 }

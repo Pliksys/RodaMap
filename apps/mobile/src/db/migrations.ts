@@ -46,6 +46,12 @@ const MIGRATIONS: string[] = [
   );
   CREATE INDEX IF NOT EXISTS activities_started_at ON activities (started_at DESC);
   `,
+  // v2: tarjetas de rutas (perfil reducido, pendiente máxima) y favoritas
+  `
+  ALTER TABLE routes ADD COLUMN profile TEXT;
+  ALTER TABLE routes ADD COLUMN max_grade REAL;
+  ALTER TABLE routes ADD COLUMN favorite INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
