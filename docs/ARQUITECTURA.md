@@ -446,6 +446,8 @@ Alcance acordado con el usuario:
   *Seguir* y *Terminar* (Guardar/Descartar). En un entreno, el bloque no avanza en pausa.
 - Importar rutas TCX y FIT.
 - Generación del `.fit` de actividad + historial + exportar/compartir.
+- **Ciclista animado** en el mapa en lugar de la flecha, con el pedaleo al ritmo de la
+  cadencia real (ver `docs/IDEAS.md`).
 - Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
 
 ### Fase 4 — Sincronización con Garmin
