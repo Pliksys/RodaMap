@@ -1,29 +1,74 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useCallback, useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { filterWorkouts, WORKOUT_CATEGORIES, type WorkoutFilter } from '@mapride/core';
 import { Button } from '../../components/Button';
+import { Gradient } from '../../components/Gradient';
+import { Icon } from '../../components/Icon';
 import { listWorkouts, type WorkoutRecord } from '../../db/workouts';
 import { WorkoutCard } from '../../features/workouts/WorkoutCard';
 import { pickAndImportWorkout } from '../../services/import-workout';
 import { useSettings } from '../../state/settings';
-import { colors } from '../../theme';
+import { colors, type GradientName } from '../../theme';
 
-const TYPES = ['Recuperación', 'Resistencia (Z2)', 'Tempo', 'Sweet Spot', 'Umbral', 'VO2max', 'Anaeróbico', 'Sprints'];
+type Duration = 'all' | 'short' | 'mid' | 'long';
+const DURATIONS: { id: Duration; label: string; f: Pick<WorkoutFilter, 'minMinutes' | 'maxMinutes'> }[] = [
+  { id: 'all', label: 'Cualquier duración', f: {} },
+  { id: 'short', label: '≤ 45′', f: { maxMinutes: 45 } },
+  { id: 'mid', label: '45–75′', f: { minMinutes: 45, maxMinutes: 75 } },
+  { id: 'long', label: '> 75′', f: { minMinutes: 75 } },
+];
+
+/** Degradado de cabecera por tipo de entreno. */
+const CATEGORY_GRADIENT: Record<string, GradientName> = {
+  Recuperación: 'slate',
+  'Resistencia (Z2)': 'blue',
+  Tempo: 'green',
+  'Sweet Spot': 'teal',
+  Umbral: 'orange',
+  VO2max: 'pink',
+  Anaeróbico: 'violet',
+  Sprints: 'violet',
+  Tests: 'hero',
+};
 
 export default function TrainTab() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const ftpW = useSettings((s) => s.settings.ftpW);
-  const [mine, setMine] = useState<WorkoutRecord[]>([]);
+  const [all, setAll] = useState<WorkoutRecord[]>([]);
   const [importing, setImporting] = useState(false);
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState<string | null>(null);
+  const [duration, setDuration] = useState<Duration>('all');
 
   const reload = useCallback(() => {
-    void listWorkouts(db, 'imported').then(setMine);
+    void listWorkouts(db).then(setAll);
   }, [db]);
   useFocusEffect(reload);
+
+  const mine = all.filter((w) => w.origin !== 'builtin');
+  const library = all.filter((w) => w.origin === 'builtin');
+  const columns = width >= 1000 ? 3 : 2;
+  const searching = query.trim() !== '' || category != null || duration !== 'all';
+  const results0 = useMemo(
+    () =>
+      searching
+        ? filterWorkouts(all, { query, category, ...DURATIONS.find((d) => d.id === duration)!.f }, ftpW)
+        : [],
+    [all, query, category, duration, ftpW, searching],
+  );
+  // Huecos para que la última fila incompleta no estire las tarjetas.
+  const results: (WorkoutRecord | { id: string; pad: true })[] = [
+    ...results0,
+    ...Array.from({ length: results0.length ? (columns - (results0.length % columns)) % columns : 0 }, (_, i) => ({ id: `pad${i}`, pad: true as const })),
+  ];
+
+  const open = (id: string) => router.push({ pathname: '/workout/[id]', params: { id } });
+  const cardWidth = Math.min(280, Math.max(220, (width - 84 - 64) / 3.2));
 
   const onImport = async () => {
     setImporting(true);
@@ -31,7 +76,7 @@ export default function TrainTab() {
       const res = await pickAndImportWorkout(db);
       if (res.status === 'imported') {
         reload();
-        router.push({ pathname: '/workout/[id]', params: { id: res.id } });
+        open(res.id);
       }
     } catch (e) {
       Alert.alert('No se pudo importar', e instanceof Error ? e.message : String(e));
@@ -40,75 +85,128 @@ export default function TrainTab() {
     }
   };
 
-  const cardWidth = Math.min(300, Math.max(220, (width - 160) / 3));
+  const row = (title: string, list: WorkoutRecord[], gradient: GradientName, empty?: string) => (
+    <View key={title} style={styles.section}>
+      <Gradient name={gradient} style={styles.sectionTag}>
+        <Text style={styles.sectionTagText}>{title}</Text>
+      </Gradient>
+      {list.length === 0 ? (
+        <Text style={styles.dim}>{empty}</Text>
+      ) : (
+        <FlatList
+          horizontal
+          data={list}
+          keyExtractor={(w) => w.id}
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ gap: 12 }}
+          renderItem={({ item }) => <WorkoutCard workout={item} ftpW={ftpW} width={cardWidth} onPress={() => open(item.id)} />}
+        />
+      )}
+    </View>
+  );
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingTop: insets.top + 12 }]}>
+    <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
       <View style={styles.header}>
         <Text style={styles.h1}>Entrena</Text>
-        <Button title={importing ? 'Importando…' : 'Importar entreno'} compact onPress={onImport} disabled={importing} />
-      </View>
-      <Text style={styles.dim}>Importa archivos .zwo, .erg, .mrc o .fit (por ejemplo, exportados de TrainingPeaks).</Text>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Mis entrenamientos</Text>
-        {mine.length === 0 ? (
-          <Text style={styles.dim}>Aún no has importado ninguno.</Text>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 12 }}>
-            {mine.map((w) => (
-              <WorkoutCard
-                key={w.id}
-                workout={w}
-                ftpW={ftpW}
-                width={cardWidth}
-                onPress={() => router.push({ pathname: '/workout/[id]', params: { id: w.id } })}
-              />
-            ))}
-          </ScrollView>
-        )}
-      </View>
-
-      <Soon title="Biblioteca MapRide" note="Entrenos en % de tu FTP, por tipo:">
-        <View style={styles.chips}>
-          {TYPES.map((t) => (
-            <View key={t} style={styles.chip}>
-              <Text style={styles.chipText}>{t}</Text>
-            </View>
-          ))}
+        <View style={styles.search}>
+          <Icon name="search" size={18} color={colors.textDim} />
+          <TextInput
+            style={styles.searchInput}
+            placeholder="Buscar: sweet spot, vo2, 4x5…"
+            placeholderTextColor={colors.textDim}
+            value={query}
+            onChangeText={setQuery}
+            returnKeyType="search"
+          />
         </View>
-      </Soon>
-      <Soon title="Tests" note="Test de rampa y test de FTP de 20′: actualizan tu FTP al terminar." />
-      <Soon title="Planes" note="Planes de varias semanas con calendario y entreno del día." />
-      <Soon title="Crear entreno" note="Editor por bloques en % de FTP o vatios." />
-    </ScrollView>
+        <Button title="Crear" compact onPress={() => router.push('/workout/editor')} />
+        <Button title={importing ? 'Importando…' : 'Importar'} variant="secondary" compact onPress={onImport} disabled={importing} />
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipsBar} contentContainerStyle={styles.chips}>
+        <Chip label="Todos" active={category == null} onPress={() => setCategory(null)} />
+        {WORKOUT_CATEGORIES.map((c) => (
+          <Chip key={c} label={c} active={category === c} onPress={() => setCategory(category === c ? null : c)} />
+        ))}
+        <View style={styles.sep} />
+        {DURATIONS.map((d) => (
+          <Chip key={d.id} label={d.label} active={duration === d.id} subtle onPress={() => setDuration(d.id)} />
+        ))}
+      </ScrollView>
+
+      {searching ? (
+        <FlatList
+          key={columns}
+          data={results}
+          numColumns={columns}
+          keyExtractor={(w) => w.id}
+          columnWrapperStyle={{ gap: 12 }}
+          contentContainerStyle={{ gap: 12, padding: 16, paddingTop: 4 }}
+          ListHeaderComponent={<Text style={styles.dim}>{results0.length} resultados</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>No hay entrenos con estos filtros.</Text>}
+          renderItem={({ item }) =>
+            'pad' in item ? <View style={{ flex: 1 }} /> : <WorkoutCard workout={item} ftpW={ftpW} onPress={() => open(item.id)} />
+          }
+        />
+      ) : (
+        <ScrollView contentContainerStyle={styles.content}>
+          {row('Mis entrenamientos', mine, 'orange', 'Importa un .zwo/.erg/.mrc/.fit o crea uno con el editor.')}
+          {row('Tests de FTP', library.filter((w) => w.category === 'Tests'), 'hero')}
+          {WORKOUT_CATEGORIES.filter((c) => c !== 'Tests').map((c) =>
+            row(c, library.filter((w) => w.category === c), CATEGORY_GRADIENT[c] ?? 'violet'),
+          )}
+          <View style={styles.section}>
+            <Gradient name="slate" style={styles.sectionTag}>
+              <Text style={styles.sectionTagText}>Planes</Text>
+            </Gradient>
+            <Text style={styles.dim}>Planes de varias semanas con calendario y entreno del día: llegan en la parte 6.</Text>
+          </View>
+        </ScrollView>
+      )}
+    </View>
   );
 }
 
-function Soon({ title, note, children }: { title: string; note: string; children?: React.ReactNode }) {
+function Chip({ label, active, onPress, subtle }: { label: string; active: boolean; onPress(): void; subtle?: boolean }) {
   return (
-    <View style={styles.section}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>{title}</Text>
-        <Text style={styles.soon}>PRÓXIMAMENTE</Text>
-      </View>
-      <Text style={styles.dim}>{note}</Text>
-      {children}
-    </View>
+    <Pressable
+      onPress={onPress}
+      style={[styles.chip, subtle && styles.chipSubtle, active && (subtle ? styles.chipSubtleActive : styles.chipActive)]}
+    >
+      <Text style={[styles.chipText, active && { color: subtle ? colors.text : '#fff' }]}>{label}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 16, gap: 14 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  h1: { color: colors.text, fontSize: 26, fontWeight: '800' },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16 },
+  h1: { color: colors.text, fontSize: 26, fontWeight: '900' },
+  search: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  searchInput: { flex: 1, color: colors.text, paddingVertical: 8 },
+  chipsBar: { flexGrow: 0, marginTop: 10, marginBottom: 4 },
+  chips: { gap: 8, paddingHorizontal: 16, alignItems: 'center' },
+  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
+  chipSubtle: { backgroundColor: 'transparent' },
+  chipSubtleActive: { borderColor: colors.text },
+  chipText: { color: colors.textDim, fontWeight: '600' },
+  sep: { width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 4 },
+  content: { padding: 16, gap: 18 },
+  section: { gap: 10 },
+  sectionTag: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
+  sectionTagText: { color: '#fff', fontWeight: '900', fontSize: 13, letterSpacing: 0.5, textTransform: 'uppercase' },
   dim: { color: colors.textDim },
-  section: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, gap: 10 },
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  sectionTitle: { color: colors.text, fontWeight: '800', fontSize: 16 },
-  soon: { color: colors.power, fontWeight: '800', fontSize: 10, letterSpacing: 1 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  chip: { borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5, backgroundColor: colors.surfaceAlt },
-  chipText: { color: colors.text, fontWeight: '600', fontSize: 13 },
+  empty: { color: colors.textDim, textAlign: 'center', marginTop: 40 },
 });

@@ -15,10 +15,21 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 2/6 |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 3/6 |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 3: biblioteca, tests, buscador y editor
+
+- **Biblioteca MapRide** con 22 entrenos en % de FTP por tipo: Recuperación, Z2, Tempo,
+  Sweet Spot, Umbral, VO2max, Anaeróbico y Sprints.
+- **Tests de FTP**: rampa (75 % del mejor minuto) y 20′ (95 % de la mejor media de 20′);
+  al guardar se propone actualizar el FTP.
+- **Buscador** por texto (sin tildes), tipo y duración.
+- **Editor de entrenos** por bloques (calentamiento, constante, series, rampa, libre,
+  vuelta a la calma) en % de FTP o vatios, con gráfica y TSS/IF en vivo; duplicar y
+  editar cualquier entreno.
 
 ### Fase 3 — parte 2: entrenos estructurados
 

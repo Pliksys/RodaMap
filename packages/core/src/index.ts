@@ -18,3 +18,7 @@ export * from './stats/weekly';
 export * from './workout/model';
 export * from './workout/engine';
 export * from './parsers/workout';
+export * from './workout/blocks';
+export * from './workout/library';
+export * from './workout/ftp-test';
+export * from './workout/search';

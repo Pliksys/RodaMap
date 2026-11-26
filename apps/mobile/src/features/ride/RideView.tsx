@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
+import { estimateFtp, formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
 import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
 import { RiderMarker } from '../../components/RiderMarker';
@@ -90,6 +90,27 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       return;
     }
     setSaving(true);
+    // Test de FTP: proponer el FTP estimado antes de guardar.
+    if (workout?.test) {
+      const power = session.engine.getSamples().map((x) => x.powerW);
+      const est = estimateFtp(workout.test, power);
+      if (est) {
+        const basis = est.basis === 'best1min' ? 'mejor minuto' : 'media de 20′';
+        const accept = await new Promise<boolean>((resolve) =>
+          Alert.alert(
+            'Resultado del test',
+            `FTP estimado: ${est.ftpW} W (${basis}: ${est.basisW} W).\nTu FTP actual es ${settings.ftpW} W.`,
+            [
+              { text: 'Mantener', style: 'cancel', onPress: () => resolve(false) },
+              { text: `Usar ${est.ftpW} W`, onPress: () => resolve(true) },
+            ],
+          ),
+        );
+        if (accept) await useSettings.getState().update(db, { ftpW: est.ftpW });
+      } else {
+        Alert.alert('Test incompleto', 'No hay datos suficientes para estimar el FTP (el test de 20′ necesita los 20 minutos completos).');
+      }
+    }
     const id = newId();
     try {
       await saveActivity(
@@ -110,7 +131,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       setSaving(false);
       Alert.alert('No se pudo guardar', String(e));
     }
-  }, [db, route.id, route.name, session.engine, session.startedAt, workout, mapless]);
+  }, [db, route.id, route.name, session.engine, session.startedAt, workout, mapless, settings.ftpW]);
 
   /** true si la sesión la termina el usuario (no la llegada a meta). */
   const endedByUserRef = useRef(false);

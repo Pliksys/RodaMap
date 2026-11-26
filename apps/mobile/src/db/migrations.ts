@@ -71,6 +71,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE activities ADD COLUMN workout_id TEXT;
   ALTER TABLE activities ADD COLUMN workout_name TEXT;
   `,
+  // v4: biblioteca, tests de FTP y entrenos creados en el editor
+  `
+  ALTER TABLE workouts ADD COLUMN blocks TEXT;
+  ALTER TABLE workouts ADD COLUMN unit TEXT;
+  ALTER TABLE workouts ADD COLUMN test TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

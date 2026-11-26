@@ -55,7 +55,19 @@ export default function WorkoutDetail() {
       <Stack.Screen options={{ title: w.name }} />
       <View style={styles.top}>
         <View style={{ flex: 1, gap: 6 }}>
+          {w.category ? <Text style={styles.kicker}>{w.category.toUpperCase()}</Text> : null}
           <Text style={styles.title}>{w.name}</Text>
+          {w.test ? (
+            <View style={styles.testBox}>
+              <Text style={styles.testTitle}>Test de FTP</Text>
+              <Text style={styles.text2}>
+                {w.test === 'ramp'
+                  ? 'Pedalea en ERG hasta no poder mantener el escalón y pulsa Terminar → Guardar. Tu FTP será el 75 % de tu mejor minuto.'
+                  : 'Los 20′ son un bloque libre (modo pendiente): marca tú el ritmo, a tope y constante. Tu FTP será el 95 % de tu media de 20′.'}{' '}
+                Al guardar te propondremos actualizar tu FTP.
+              </Text>
+            </View>
+          ) : null}
           {w.description ? <Text style={styles.dim}>{w.description}</Text> : null}
           <View style={styles.metrics}>
             <Metric label="Duración" value={formatDuration(m.durationS)} />
@@ -69,6 +81,11 @@ export default function WorkoutDetail() {
         <View style={styles.actions}>
           <Button title="Empezar sin mapa" onPress={() => start('sin-mapa')} />
           <Button title={pickRoute ? 'Ocultar rutas' : 'Empezar en una ruta…'} variant="secondary" onPress={() => setPickRoute((v) => !v)} />
+          {w.origin === 'created' ? (
+            <Button title="Editar" variant="secondary" compact onPress={() => router.push({ pathname: '/workout/editor', params: { id: w.id } })} />
+          ) : (
+            <Button title="Duplicar y editar" variant="secondary" compact onPress={() => router.push({ pathname: '/workout/editor', params: { from: w.id } })} />
+          )}
           {w.origin !== 'builtin' && <Button title="Borrar" variant="ghost" compact onPress={onDelete} />}
         </View>
       </View>
@@ -136,6 +153,10 @@ const styles = StyleSheet.create({
   text: { color: colors.text, padding: 24 },
   top: { flexDirection: 'row', gap: 16 },
   title: { color: colors.text, fontSize: 24, fontWeight: '800' },
+  kicker: { color: colors.accent, fontWeight: '800', fontSize: 12, letterSpacing: 0.5 },
+  testBox: { backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 10, gap: 4, borderWidth: 1, borderColor: colors.violet },
+  testTitle: { color: colors.cta, fontWeight: '800' },
+  text2: { color: colors.text },
   dim: { color: colors.textDim },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   metric: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, minWidth: 90 },

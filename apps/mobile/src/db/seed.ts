@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { processRoute } from '@mapride/core';
+import { LIBRARY, processRoute } from '@mapride/core';
+import { saveWorkout } from './workouts';
 import builtinRoutes from '../data/builtin-routes.json';
 import { hashString } from '../util/id';
 import { upsertRoute, type RouteCategory } from './routes';
@@ -44,4 +45,23 @@ export async function seedBuiltinRoutes(db: SQLiteDatabase): Promise<void> {
     }
   });
   await setSetting(db, VERSION_KEY, version);
+}
+
+const LIBRARY_KEY = 'libraryWorkoutsVersion';
+
+/** Inserta/actualiza la biblioteca de entrenos MapRide cuando cambia. */
+export async function seedLibraryWorkouts(db: SQLiteDatabase): Promise<void> {
+  const version = hashString(JSON.stringify(LIBRARY));
+  if ((await getSetting<string>(db, LIBRARY_KEY)) === version) return;
+  await db.withTransactionAsync(async () => {
+    const ids = LIBRARY.map((w) => `lib:${w.id}`);
+    await db.runAsync(
+      `DELETE FROM workouts WHERE origin = 'builtin' AND id NOT IN (${ids.map(() => '?').join(',')})`,
+      ...ids,
+    );
+    for (const [i, w] of LIBRARY.entries()) {
+      await saveWorkout(db, { ...w, id: `lib:${w.id}`, origin: 'builtin', category: w.category, test: w.test ?? null, createdAt: i });
+    }
+  });
+  await setSetting(db, LIBRARY_KEY, version);
 }
