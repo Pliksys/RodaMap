@@ -65,33 +65,27 @@ OpenFreeMap (gratis y sin límites).
 Requisitos: cuenta del **Apple Developer Program** activa y cuenta gratuita en
 **expo.dev**. No hace falta Mac: Expo compila en la nube (EAS Build) y sube a TestFlight.
 
-### 1. Configuración inicial (una sola vez, desde tu PC)
+### 1. Configuración inicial (una sola vez, sin PC)
 
-Necesitas Node 22 y pnpm (`corepack enable`). En una terminal:
+Todo desde el navegador (vale el del iPhone):
 
-```bash
-git clone https://github.com/Pliksys/RodaMap.git && cd RodaMap
-pnpm install
-cd apps/mobile
-npx eas-cli@latest login            # tu cuenta de expo.dev
-npx eas-cli@latest init             # crea el proyecto en Expo y añade su id a app.json
-npx eas-cli@latest build -p ios --profile production --auto-submit
-```
+1. **Expo**: crear el proyecto `mapride` en la cuenta personal → su id va en
+   `apps/mobile/app.json` (`extra.eas.projectId`, `owner`).
+2. **Apple Developer** → *Identifiers* → registrar `com.pliksys.mapride` (sin capacidades).
+3. **App Store Connect** → *Apps* → **+** → nueva app con ese Bundle ID. Su *Apple ID*
+   (número) va en `apps/mobile/eas.json` (`submit.production.ios.ascAppId`).
+4. **App Store Connect** → *Usuarios y acceso* → *Integraciones* → clave de API con rol
+   **Admin**. Key ID e Issuer ID van en `eas.json`; el `.p8` **sólo** en GitHub.
+5. **GitHub** → *Settings → Secrets and variables → Actions* → secretos `EXPO_TOKEN`
+   (token de expo.dev) y `ASC_API_KEY_P8` (texto del `.p8`). Team ID en el workflow
+   (o variable `APPLE_TEAM_ID`).
+6. **Actions → iOS TestFlight → Run workflow** marcando **"Primera vez: crear
+   certificado y perfil"**. EAS no crea el certificado en modo no interactivo, así que
+   esa ejecución lanza `eas build` bajo `expect` respondiendo "sí"; Apple se autentica
+   con la clave de API (no pide Apple ID). Las credenciales quedan guardadas en Expo.
 
-Durante el `build` te pedirá **iniciar sesión con tu Apple ID** (con 2FA) y preguntará:
-
-- *Generate a new Apple Distribution Certificate / Provisioning Profile?* → **Sí**.
-  Expo crea el identificador `com.pliksys.mapride`, el certificado y el perfil.
-- Al enviar (*submit*): *Generate a new App Store Connect API Key?* → **Sí**. Queda
-  guardada en Expo y permite que las siguientes compilaciones sean automáticas.
-- Si la app aún no existe en App Store Connect, la crea (nombre "MapRide"; si el nombre
-  está cogido en la App Store, pon otro, p. ej. "MapRide Pliksys": sólo es el nombre interno).
-
-La compilación tarda ~15–30 min (la cola del plan gratuito puede añadir espera) y después
-Apple procesa la versión unos minutos más.
-
-`eas init` modifica `apps/mobile/app.json` (añade `extra.eas.projectId` y `owner`):
-**haz commit y push de ese cambio** (o pásamelo) para que GitHub Actions pueda compilar.
+Alternativa con PC: `npx eas-cli login`, `npx eas-cli build -p ios --profile production
+--auto-submit` y responder "sí" a las preguntas.
 
 ### 2. Instalar en el iPhone
 
@@ -106,9 +100,8 @@ Cada versión de TestFlight caduca a los **90 días**; basta con subir una nueva
 
 ### 3. Siguientes versiones (desde GitHub, sin PC)
 
-1. expo.dev → *Account settings* → **Access tokens** → crea uno.
-2. GitHub → *Settings → Secrets and variables → Actions* → secreto **`EXPO_TOKEN`**.
-3. **Actions → iOS TestFlight → Run workflow**. Lanza la compilación en Expo y la envía
-   sola a TestFlight; te llegará la actualización en la app TestFlight.
+3. **Actions → iOS TestFlight → Run workflow** (sin marcar la casilla). Lanza la
+   compilación en Expo y la envía sola a TestFlight; te llegará la actualización en la
+   app TestFlight. La compilación se sigue en expo.dev → proyecto `mapride` → *Builds*.
 
 El número de compilación lo incrementa Expo automáticamente (`autoIncrement`).
