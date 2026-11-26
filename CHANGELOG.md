@@ -18,6 +18,15 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Planes de entrenamiento**: Base aeróbica 4 sem, Mejora de FTP 6 sem (con tests),
+  Bloque VO2max 4 sem y Mantenimiento 2 días; calendario por semanas con estado de cada
+  sesión (hecha, hoy, pendiente, perdida), progreso y *empezar hoy / el lunes*.
+- **Entreno del día** del plan en Inicio y aviso en Entrena.
+- **Curva de forma** (CTL/ATL/TSB) en Inicio y Perfil, calculada con la potencia
+  normalizada de cada actividad.
+- **Récords de potencia** (5″, 1′, 5′, 20′, 60′) en Perfil, con aviso al batirlos.
+- El TSS semanal usa la potencia normalizada.
+
 ## 0.1.2 — 2026-11-26
 
 - Ruta desde casa: por **distancia** (10–80 km o escrita) o por **tiempo** (45′–3h o

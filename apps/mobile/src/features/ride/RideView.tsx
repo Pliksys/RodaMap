@@ -6,11 +6,20 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { estimateFtp, formatDistance, routeStateAt, routeToLineString } from '@mapride/core';
+import {
+  allTimeRecords,
+  estimateFtp,
+  formatDistance,
+  newRecords,
+  powerBests,
+  RECORD_LABEL,
+  routeStateAt,
+  routeToLineString,
+} from '@mapride/core';
 import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
 import { CyclistMarker } from '../../components/CyclistMarker';
-import { saveActivity } from '../../db/activities';
+import { listActivities, saveActivity } from '../../db/activities';
 import type { RouteRecord } from '../../db/routes';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
@@ -114,6 +123,9 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
     }
     const id = newId();
     try {
+      // Récords previos (para avisar si se baten en esta sesión).
+      const previous = allTimeRecords(await listActivities(db));
+      const bests = powerBests(session.engine.getSamples().map((x) => x.powerW));
       await saveActivity(
         db,
         {
@@ -126,8 +138,16 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         },
         summary,
         session.engine.getSamples(),
+        useSettings.getState().settings.ftpW,
       );
       router.replace({ pathname: '/activity/[id]', params: { id } });
+      const beaten = newRecords(bests, previous).filter((r) => r.previous != null);
+      if (beaten.length > 0) {
+        Alert.alert(
+          '¡Nuevo récord! 🏆',
+          beaten.map((r) => `${RECORD_LABEL[r.window]}: ${r.watts} W (antes ${r.previous} W)`).join('\n'),
+        );
+      }
     } catch (e) {
       setSaving(false);
       Alert.alert('No se pudo guardar', String(e));

@@ -1,5 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import type { RideSample, RideSummary } from '@mapride/core';
+import { normalizedPower, powerBests, trainingStressScore, type PowerBests, type RideSample, type RideSummary } from '@mapride/core';
 
 export interface ActivitySummary {
   id: string;
@@ -15,6 +15,11 @@ export interface ActivitySummary {
   avgHr: number | null;
   maxHr: number | null;
   avgCadence: number | null;
+  workoutId: string | null;
+  workoutName: string | null;
+  npW: number | null;
+  tss: number | null;
+  bests: PowerBests | null;
 }
 
 interface Row {
@@ -31,10 +36,23 @@ interface Row {
   avg_hr: number | null;
   max_hr: number | null;
   avg_cadence: number | null;
+  workout_id: string | null;
+  workout_name: string | null;
+  np_w: number | null;
+  tss: number | null;
+  bests: string | null;
 }
 
 const COLS =
   'id, route_id, route_name, started_at, elapsed_s, distance_m, ascent_m, avg_power_w, max_power_w, avg_speed_ms, avg_hr, max_hr, avg_cadence';
+const READ_COLS = `${COLS}, workout_id, workout_name, np_w, tss, bests`;
+
+/** Carga y mejores marcas a partir de las muestras. */
+export function loadMetrics(samples: readonly RideSample[], elapsedS: number, ftpW: number) {
+  const power = samples.map((x) => x.powerW);
+  const np = normalizedPower(power);
+  return { npW: np, tss: np != null ? trainingStressScore(elapsedS, np, ftpW) : null, bests: powerBests(power) };
+}
 
 const toSummary = (r: Row): ActivitySummary => ({
   id: r.id,
@@ -50,6 +68,11 @@ const toSummary = (r: Row): ActivitySummary => ({
   avgHr: r.avg_hr,
   maxHr: r.max_hr,
   avgCadence: r.avg_cadence,
+  workoutId: r.workout_id,
+  workoutName: r.workout_name,
+  npW: r.np_w,
+  tss: r.tss,
+  bests: r.bests ? (JSON.parse(r.bests) as PowerBests) : null,
 });
 
 export async function saveActivity(
@@ -64,9 +87,11 @@ export async function saveActivity(
   },
   summary: RideSummary,
   samples: readonly RideSample[],
+  ftpW: number,
 ): Promise<void> {
+  const m = loadMetrics(samples, summary.elapsedS, ftpW);
   await db.runAsync(
-    `INSERT INTO activities (${COLS}, samples, workout_id, workout_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO activities (${COLS}, samples, workout_id, workout_name, np_w, tss, bests) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     a.id,
     a.routeId,
     a.routeName,
@@ -83,11 +108,25 @@ export async function saveActivity(
     JSON.stringify(samples),
     a.workoutId ?? null,
     a.workoutName ?? null,
+    m.npW,
+    m.tss,
+    JSON.stringify(m.bests),
   );
 }
 
+/** Calcula TSS/NP/mejores marcas de las actividades guardadas antes de la v5. */
+export async function backfillLoadMetrics(db: SQLiteDatabase, ftpW: number): Promise<void> {
+  const rows = await db.getAllAsync<{ id: string; elapsed_s: number; samples: string }>(
+    'SELECT id, elapsed_s, samples FROM activities WHERE bests IS NULL',
+  );
+  for (const r of rows) {
+    const m = loadMetrics(JSON.parse(r.samples) as RideSample[], r.elapsed_s, ftpW);
+    await db.runAsync('UPDATE activities SET np_w = ?, tss = ?, bests = ? WHERE id = ?', m.npW, m.tss, JSON.stringify(m.bests), r.id);
+  }
+}
+
 export async function listActivities(db: SQLiteDatabase): Promise<ActivitySummary[]> {
-  const rows = await db.getAllAsync<Row>(`SELECT ${COLS} FROM activities ORDER BY started_at DESC`);
+  const rows = await db.getAllAsync<Row>(`SELECT ${READ_COLS} FROM activities ORDER BY started_at DESC`);
   return rows.map(toSummary);
 }
 
@@ -96,7 +135,7 @@ export async function getActivity(
   id: string,
 ): Promise<(ActivitySummary & { samples: RideSample[] }) | null> {
   const row = await db.getFirstAsync<Row & { samples: string }>(
-    `SELECT ${COLS}, samples FROM activities WHERE id = ?`,
+    `SELECT ${READ_COLS}, samples FROM activities WHERE id = ?`,
     id,
   );
   if (!row) return null;

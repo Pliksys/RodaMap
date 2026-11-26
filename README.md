@@ -15,10 +15,16 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 5/6 |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | ✅ (6 partes) |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 6: planes, forma y récords
+
+- **Planes** de 4–6 semanas con calendario, estado de cada sesión y entreno del día.
+- **Curva de forma** (CTL 42 días, ATL 7 días, TSB) y **récords de potencia**
+  (5″, 1′, 5′, 20′, 60′) con aviso al batirlos.
 
 ### Fase 3 — parte 5: .fit, importación y ruta desde casa
 

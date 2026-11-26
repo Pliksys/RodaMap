@@ -8,6 +8,9 @@ import { Button } from '../../components/Button';
 import { DeviceChips } from '../../components/DeviceChips';
 import { Icon } from '../../components/Icon';
 import { listActivities, type ActivitySummary } from '../../db/activities';
+import { FormCard } from '../../features/home/FormCard';
+import { RecordsCard } from '../../features/home/RecordsCard';
+import { useTraining } from '../../features/plans/useTraining';
 import { useSettings } from '../../state/settings';
 import { colors } from '../../theme';
 import { appVersionLabel } from '../../util/version';
@@ -19,6 +22,7 @@ export default function ProfileTab() {
   const insets = useSafeAreaInsets();
   const s = useSettings((st) => st.settings);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
+  const training = useTraining(90);
   useFocusEffect(
     useCallback(() => {
       void listActivities(db).then(setActivities);
@@ -64,6 +68,8 @@ export default function ProfileTab() {
         </View>
 
         <View style={styles.column}>
+          <RecordsCard records={training.records} massKg={s.riderMassKg} />
+          <FormCard series={training.fitness} height={220} />
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Historial</Text>
             <View style={styles.statsRow}>
