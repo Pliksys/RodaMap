@@ -43,6 +43,6 @@ jobs:
           # Identificadores no secretos (variables del repositorio).
           EXPO_ASC_KEY_ID: ${{ vars.ASC_KEY_ID || '6T27WJH4MW' }}
           EXPO_ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID || '684db48a-fd30-474f-83b9-db588dd2ea6b' }}
-          EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+          EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'W2N7FJ937J' }}
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
         run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
