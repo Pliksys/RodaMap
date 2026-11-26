@@ -450,7 +450,28 @@ Alcance acordado con el usuario:
 - Generación del `.fit` de actividad + historial + exportar/compartir.
 - **Ciclista animado** en el mapa en lugar de la flecha, con el pedaleo al ritmo de la
   cadencia real (ver `docs/IDEAS.md`).
+- **Nueva navegación con 4 pestañas**:
+  - **Inicio** (estilo Rouvy): cabecera con FTP, W/kg y estado de rodillo/pulsómetro;
+    bloque "Hoy" (sesión destacada + accesos *Rodar ruta*, *Entreno libre ERG*, *Rodar lo
+    último*); resumen semanal (horas, km, desnivel, kJ, TSS, mini-gráfica y racha);
+    carrusel de rutas destacadas; últimas actividades.
+  - **Rutas**: categorías en fila deslizante (Puertos, Valencia/Alicante, Circuitos,
+    Triatlón, Importadas, Favoritas); tarjetas con miniatura satélite, perfil coloreado,
+    distancia, desnivel, pendiente máx. y tiempo estimado; buscador y filtros; favoritas;
+    importar.
+  - **Entrena**: *Importar* (.zwo/.erg/.mrc/.fit); **Mis entrenamientos** (importados);
+    **Biblioteca MapRide** por tipo (Recuperación, Z2, Tempo, Sweet Spot, Umbral, VO2max,
+    Anaeróbico, Sprints) con ~20 entrenos en %FTP; **Tests** (rampa y FTP 20′, que
+    actualizan el FTP); **buscador** (duración, tipo, TSS, IF). Cada entreno muestra
+    gráfica, duración, TSS e IF y *Empezar* (en ruta, en circuito o sin mapa).
+  - **Perfil**: datos del ciclista y FTP, historial de actividades, dispositivos y ajustes.
 - Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
+
+### Fase posterior (sin número aún) — Planes y creador de entrenos
+- **Planes de entrenamiento** de varias semanas (p. ej. "Base aeróbica 4 semanas",
+  "Mejora FTP 6 semanas") con calendario y progreso.
+- **Creador/editor de entrenamientos** por bloques.
+- Inicio: curva de forma (CTL/ATL/TSB) y récords de potencia.
 
 ### Fase 4 — Sincronización con Garmin
 - Backend FastAPI con proveedor `garminconnect` aislado, login con MFA, subida de .fit.
