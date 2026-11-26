@@ -92,7 +92,8 @@ export default function RoutesTab() {
             returnKeyType="search"
           />
         </View>
-        <Button title={importing ? 'Importando…' : 'Importar GPX'} compact onPress={onImport} disabled={importing} />
+        <Button title="Desde mi ubicación" variant="secondary" compact onPress={() => router.push('/route/round-trip')} />
+        <Button title={importing ? 'Importando…' : 'Importar'} compact onPress={onImport} disabled={importing} />
       </View>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} style={styles.chipsBar}>

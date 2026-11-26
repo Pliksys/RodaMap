@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2">
+  <Activities>
+    <Activity Sport="Biking">
+      <Id>2026-11-20T08:00:00Z</Id>
+      <Lap StartTime="2026-11-20T08:00:00Z">
+        <Track>
+          <Trackpoint><Position><LatitudeDegrees>38.72</LatitudeDegrees><LongitudeDegrees>-0.06</LongitudeDegrees></Position><AltitudeMeters>300</AltitudeMeters></Trackpoint>
+        </Track>
+      </Lap>
+      <Lap StartTime="2026-11-20T08:10:00Z">
+        <Track>
+          <Trackpoint><Position><LatitudeDegrees>38.73</LatitudeDegrees><LongitudeDegrees>-0.06</LongitudeDegrees></Position><AltitudeMeters>350</AltitudeMeters></Trackpoint>
+        </Track>
+      </Lap>
+    </Activity>
+  </Activities>
+</TrainingCenterDatabase>

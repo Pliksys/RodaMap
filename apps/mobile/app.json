@@ -49,6 +49,17 @@
           "neverForLocation": true,
           "bluetoothAlwaysPermission": "MapRide usa Bluetooth para conectar el rodillo, el pulsómetro y los mandos."
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "MapRide usa tu ubicación sólo para generar una ruta circular que empiece en tu casa. No se guarda ni se comparte.",
+          "locationAlwaysAndWhenInUsePermission": false,
+          "locationAlwaysPermission": false,
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

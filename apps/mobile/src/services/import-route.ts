@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { parseRouteFile, processRoute } from '@mapride/core';
+import { parseRouteFile, processRoute, ROUTE_EXTENSIONS, RouteParseError } from '@mapride/core';
 import { upsertRoute } from '../db/routes';
 import { newId } from '../util/id';
 
@@ -15,7 +15,13 @@ export async function pickAndImportRoute(db: SQLiteDatabase): Promise<ImportResu
   const res = await DocumentPicker.getDocumentAsync({ type: '*/*', copyToCacheDirectory: true });
   if (res.canceled || !res.assets?.[0]) return { status: 'canceled' };
   const asset = res.assets[0];
-  const content = await new File(asset.uri).text();
+  const extIn = asset.name.split('.').pop()?.toLowerCase() ?? '';
+  if (!(ROUTE_EXTENSIONS as readonly string[]).includes(extIn)) {
+    throw new RouteParseError(`Formato no soportado: .${extIn} (usa .gpx, .tcx o .fit)`);
+  }
+  // .fit es binario; GPX y TCX, texto.
+  const source = new File(asset.uri);
+  const content = extIn === 'fit' ? await source.bytes() : await source.text();
 
   const parsed = parseRouteFile(asset.name, content);
   const data = processRoute(parsed.points);
