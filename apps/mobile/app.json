@@ -18,7 +18,6 @@
         ],
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "1",
       "config": {
         "usesNonExemptEncryption": false
       }
@@ -31,8 +30,7 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false,
-      "versionCode": 1
+      "predictiveBackGestureEnabled": false
     },
     "plugins": [
       "expo-router",
