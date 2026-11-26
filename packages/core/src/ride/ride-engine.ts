@@ -16,6 +16,11 @@ export interface RideEngineConfig {
   recordIntervalS?: number;
   /** Distancia inicial (m), por si se empieza a mitad de ruta. */
   startDistanceM?: number;
+  /**
+   * Circuito: al llegar al final se vuelve al inicio y se cuenta una vuelta
+   * (la sesión no termina sola). Sin `loop`, la sesión termina en meta.
+   */
+  loop?: boolean;
 }
 
 /** Muestra grabada (1 Hz por defecto); base del futuro .fit. */
@@ -27,20 +32,29 @@ export interface RideSample {
   lat: number;
   lon: number;
   eleM: number;
+  /** Distancia acumulada recorrida (m). */
   distanceM: number;
   speedMs: number;
   powerW: number | null;
   cadenceRpm: number | null;
   heartRateBpm: number | null;
   grade: number;
+  /** Vuelta (1, 2, …). */
+  lap: number;
 }
 
 export interface RideSnapshot {
   status: RideStatus;
   elapsedS: number;
+  /** Distancia acumulada recorrida en la sesión (m). */
   distanceM: number;
+  /** Posición sobre la ruta (m). */
+  positionM: number;
+  /** Vuelta actual (1, 2, …). */
+  lap: number;
+  /** Distancia hasta el final de la ruta (o de la vuelta, en circuito). */
   remainingM: number;
-  /** 0–1 */
+  /** Avance en la ruta o en la vuelta actual (0–1). */
   progress: number;
   speedMs: number;
   powerW: number | null;
@@ -74,8 +88,13 @@ export class RideEngine {
   private readonly cfg: Required<Omit<RideEngineConfig, 'startDistanceM'>>;
   private status: RideStatus = 'ready';
   private elapsedS = 0;
-  private distanceM: number;
-  private readonly startDistanceM: number;
+  /** Posición sobre la ruta. */
+  private positionM: number;
+  /** Distancia acumulada recorrida. */
+  private riddenM = 0;
+  private lap = 1;
+  /** Tiempo en movimiento al inicio de cada vuelta. */
+  private readonly lapStartsS: number[] = [0];
   private speedMs = 0;
   private ascentM = 0;
   private routeState: RouteState;
@@ -97,11 +116,11 @@ export class RideEngine {
       airDensityFromAltitude: true,
       temperatureC: 15,
       recordIntervalS: 1,
+      loop: false,
       ...config,
     };
-    this.startDistanceM = Math.min(Math.max(0, config.startDistanceM ?? 0), config.route.totalDistanceM);
-    this.distanceM = this.startDistanceM;
-    this.routeState = routeStateAt(config.route, this.distanceM);
+    this.positionM = Math.min(Math.max(0, config.startDistanceM ?? 0), config.route.totalDistanceM);
+    this.routeState = routeStateAt(config.route, this.positionM);
   }
 
   get route(): ProcessedRoute {
@@ -156,9 +175,24 @@ export class RideEngine {
 
     const prevEle = this.routeState.eleM;
     const total = this.cfg.route.totalDistanceM;
-    this.distanceM = Math.min(total, this.distanceM + ((v0 + v1) / 2) * dtS);
-    this.routeState = routeStateAt(this.cfg.route, this.distanceM);
-    const dEle = this.routeState.eleM - prevEle;
+    const step = ((v0 + v1) / 2) * dtS;
+    let next = this.positionM + step;
+    let wrapped = false;
+    if (next >= total) {
+      if (this.cfg.loop && total > 0) {
+        next -= total;
+        wrapped = true;
+        this.lap += 1;
+        this.lapStartsS.push(this.elapsedS);
+      } else {
+        next = total;
+      }
+    }
+    this.riddenM += next - this.positionM + (wrapped ? total : 0);
+    this.positionM = next;
+    this.routeState = routeStateAt(this.cfg.route, this.positionM);
+    // Al saltar del final al inicio no se cuenta el cambio de altura.
+    const dEle = wrapped ? 0 : this.routeState.eleM - prevEle;
     if (dEle > 0) this.ascentM += dEle;
 
     // Medias ponderadas por tiempo.
@@ -179,7 +213,7 @@ export class RideEngine {
       this.nextSampleAtS += this.cfg.recordIntervalS;
     }
 
-    if (this.distanceM >= total) this.finish();
+    if (!this.cfg.loop && this.positionM >= total) this.finish();
     return this.snapshot();
   }
 
@@ -191,12 +225,13 @@ export class RideEngine {
       lat: this.routeState.lat,
       lon: this.routeState.lon,
       eleM: this.routeState.eleM,
-      distanceM: this.distanceM,
+      distanceM: this.riddenM,
       speedMs: this.speedMs,
       powerW: r.powerW,
       cadenceRpm: r.cadenceRpm,
       heartRateBpm: r.heartRateBpm,
       grade: this.routeState.grade,
+      lap: this.lap,
     });
   }
 
@@ -204,14 +239,19 @@ export class RideEngine {
     return this.samples;
   }
 
+  /** Tiempo en movimiento al inicio de cada vuelta (para los laps del .fit). */
+  getLapStarts(): readonly number[] {
+    return this.lapStartsS;
+  }
+
   summary(): RideSummary {
     return {
       elapsedS: this.elapsedS,
-      distanceM: this.distanceM - this.startDistanceM,
+      distanceM: this.riddenM,
       ascentM: this.ascentM,
       avgPowerW: this.elapsedS > 0 ? this.energyJ / this.elapsedS : 0,
       maxPowerW: this.maxPowerW,
-      avgSpeedMs: this.elapsedS > 0 ? (this.distanceM - this.startDistanceM) / this.elapsedS : 0,
+      avgSpeedMs: this.elapsedS > 0 ? this.riddenM / this.elapsedS : 0,
       avgHeartRateBpm: this.hrTime > 0 ? this.hrSum / this.hrTime : null,
       maxHeartRateBpm: this.hrTime > 0 ? this.maxHr : null,
       avgCadenceRpm: this.cadTime > 0 ? this.cadSum / this.cadTime : null,
@@ -224,9 +264,11 @@ export class RideEngine {
     return {
       status: this.status,
       elapsedS: this.elapsedS,
-      distanceM: this.distanceM,
-      remainingM: Math.max(0, total - this.distanceM),
-      progress: total > 0 ? this.distanceM / total : 0,
+      distanceM: this.riddenM,
+      positionM: this.positionM,
+      lap: this.lap,
+      remainingM: Math.max(0, total - this.positionM),
+      progress: total > 0 ? this.positionM / total : 0,
       speedMs: this.speedMs,
       powerW: this.lastReadings.powerW,
       cadenceRpm: this.lastReadings.cadenceRpm,

@@ -11,11 +11,12 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@garmin/fitsdk": "^21.222.0",
     "fast-xml-parser": "^5.2.0"
   },
   "devDependencies": {
+    "@types/node": "^22.0.0",
     "typescript": "~6.0.3",
-    "vitest": "^3.2.0",
-    "@types/node": "^22.0.0"
+    "vitest": "^3.2.0"
   }
 }

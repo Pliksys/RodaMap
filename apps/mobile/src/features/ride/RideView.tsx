@@ -19,7 +19,10 @@ import { useSettings } from '../../state/settings';
 import { useDevices } from '../../state/devices';
 import { colors } from '../../theme';
 import { newId } from '../../util/id';
+import { WorkoutChart } from '../../components/WorkoutChart';
+import type { WorkoutRecord } from '../../db/workouts';
 import { MetricsBar } from './MetricsBar';
+import { WorkoutPanel } from './WorkoutPanel';
 import { SimulatorPanel } from './SimulatorPanel';
 import { TrainerPanel } from './TrainerPanel';
 import { useRideSession } from './useRideSession';
@@ -29,7 +32,16 @@ const PROFILE_HEIGHT_COMPACT = 52;
 /** Pantallas bajas en horizontal (móviles, iPhone): interfaz compacta. */
 const COMPACT_MAX_HEIGHT = 520;
 
-export function RideView({ route, useSimulator }: { route: RouteRecord; useSimulator: boolean }) {
+interface RideViewProps {
+  route: RouteRecord;
+  useSimulator: boolean;
+  /** Entreno estructurado (ERG); la ruta se repite en circuito. */
+  workout?: WorkoutRecord | null;
+  /** Sólo entreno: sin mapa (la ruta es una recta llana virtual). */
+  mapless?: boolean;
+}
+
+export function RideView({ route, useSimulator, workout = null, mapless = false }: RideViewProps) {
   useKeepAwake();
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
@@ -46,7 +58,7 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
     bottom: 10 + insets.bottom,
   };
   const mapRef = useRef<RideMapHandle>(null);
-  const session = useRideSession(route.data, settings, mapRef, useSimulator);
+  const session = useRideSession(route.data, settings, mapRef, useSimulator, workout);
   const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
@@ -82,7 +94,14 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
     try {
       await saveActivity(
         db,
-        { id, routeId: route.id, routeName: route.name, startedAt: session.startedAt ?? Date.now() },
+        {
+          id,
+          routeId: mapless ? null : route.id,
+          routeName: workout ? (mapless ? workout.name : `${workout.name} · ${route.name}`) : route.name,
+          startedAt: session.startedAt ?? Date.now(),
+          workoutId: workout?.id ?? null,
+          workoutName: workout?.name ?? null,
+        },
         summary,
         session.engine.getSamples(),
       );
@@ -91,7 +110,7 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
       setSaving(false);
       Alert.alert('No se pudo guardar', String(e));
     }
-  }, [db, route.id, route.name, session.engine, session.startedAt]);
+  }, [db, route.id, route.name, session.engine, session.startedAt, workout, mapless]);
 
   /** true si la sesión la termina el usuario (no la llegada a meta). */
   const endedByUserRef = useRef(false);
@@ -144,12 +163,52 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
     }
   }, [s.status, route.name, save, saving, discard]);
 
+  // Fin del entreno: guardar, seguir rodando libre o descartar.
+  const workoutDoneRef = useRef(false);
+  const wkFinished = session.workout?.finished ?? false;
+  useEffect(() => {
+    if (!wkFinished || workoutDoneRef.current) return;
+    workoutDoneRef.current = true;
+    session.pause();
+    Alert.alert('Entreno completado 💪', `${workout?.name ?? 'Entreno'} terminado.`, [
+      { text: 'Seguir rodando', style: 'cancel', onPress: () => session.resume() },
+      { text: 'Descartar', style: 'destructive', onPress: discard },
+      {
+        text: 'Guardar',
+        onPress: () => {
+          endedByUserRef.current = true;
+          session.finish();
+          void save();
+        },
+      },
+    ]);
+  }, [wkFinished, session, workout?.name, discard, save]);
+
+  const workoutPos = session.workout && workout ? Math.max(0, workout.durationS - session.workout.totalRemainingS) : 0;
+
   return (
     <View style={styles.screen}>
       <StatusBar hidden />
       <NavigationBar hidden />
-      <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
-      <RiderMarker x={width / 2} y={markerY} />
+      {mapless ? (
+        <View style={[styles.maplessBg, { paddingTop: edge.top + panelTop, paddingLeft: edge.left + 140, paddingRight: edge.right + 140 }]}>
+          {workout && (
+            <WorkoutChart
+              steps={workout.steps}
+              ftpW={settings.ftpW}
+              height={Math.max(120, height - edge.top - panelTop - edge.bottom - 30)}
+              elapsedS={workoutPos}
+              actualW={session.workoutActualW}
+              intensity={session.workout?.intensity ?? 1}
+            />
+          )}
+        </View>
+      ) : (
+        <>
+          <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
+          <RiderMarker x={width / 2} y={markerY} />
+        </>
+      )}
 
       <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
         <MetricsBar s={s} compact={compact} />
@@ -165,7 +224,15 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
       </View>
 
       <View style={[styles.right, { right: edge.right, top: edge.top + panelTop }]} pointerEvents="box-none">
-        {session.trainer.source !== 'simulator' ? (
+        {workout && session.workout ? (
+          <WorkoutPanel
+            state={session.workout}
+            totalSteps={workout.steps.length}
+            onSkip={session.skipWorkoutStep}
+            onIntensity={session.adjustWorkoutIntensity}
+            compact={compact}
+          />
+        ) : session.trainer.source !== 'simulator' ? (
           <TrainerPanel
             status={session.trainer}
             difficultyPct={settings.trainerDifficultyPct}
@@ -198,23 +265,44 @@ export function RideView({ route, useSimulator }: { route: RouteRecord; useSimul
         {s.status === 'paused' && <Text style={styles.paused}>EN PAUSA</Text>}
       </View>
 
-      <View style={[styles.bottom, { left: edge.left, right: edge.right, bottom: edge.bottom }]}>
-        <View style={styles.bottomHeader}>
-          <Text style={styles.routeName} numberOfLines={1}>
-            {route.name}
-          </Text>
-          <Text style={styles.remaining}>
-            Faltan {formatDistance(s.remainingM, true)} · {Math.round(s.progress * 100)} %
-          </Text>
+      {!mapless && (
+        <View style={[styles.bottom, { left: edge.left, right: edge.right, bottom: edge.bottom }]}>
+          <View style={styles.bottomHeader}>
+            <Text style={styles.routeName} numberOfLines={1}>
+              {workout ? `${workout.name} · ${route.name}` : route.name}
+            </Text>
+            <Text style={styles.remaining}>
+              {workout ? `Vuelta ${s.lap} · ` : ''}
+              Faltan {formatDistance(s.remainingM, true)} · {Math.round(s.progress * 100)} %
+            </Text>
+          </View>
+          {workout && (
+            <View style={{ marginBottom: 4 }}>
+              <WorkoutChart
+                steps={workout.steps}
+                ftpW={settings.ftpW}
+                height={compact ? 34 : 52}
+                elapsedS={workoutPos}
+                actualW={session.workoutActualW}
+                intensity={session.workout?.intensity ?? 1}
+              />
+            </View>
+          )}
+          <ElevationProfile
+            route={route.data}
+            distanceM={s.positionM}
+            height={workout ? (compact ? 30 : 56) : compact ? PROFILE_HEIGHT_COMPACT : PROFILE_HEIGHT}
+            showLabels={!compact && !workout}
+          />
         </View>
-        <ElevationProfile route={route.data} distanceM={s.distanceM} height={compact ? PROFILE_HEIGHT_COMPACT : PROFILE_HEIGHT} showLabels={!compact} />
-      </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
+  maplessBg: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' },
   top: { position: 'absolute', gap: 6 },
   right: { position: 'absolute' },
   left: { position: 'absolute', gap: 10, width: 130 },

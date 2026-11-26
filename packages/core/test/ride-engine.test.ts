@@ -109,7 +109,37 @@ describe('RideEngine', () => {
 
   it('puede empezar a mitad de ruta', () => {
     const e = new RideEngine({ route: flat(1000), physics: DEFAULT_PHYSICS, startDistanceM: 400 });
-    expect(e.snapshot().distanceM).toBe(400);
+    expect(e.snapshot().positionM).toBe(400);
+    expect(e.snapshot().distanceM).toBe(0);
     expect(e.summary().distanceM).toBe(0);
   });
+
+  it('en circuito da vueltas sin terminar y acumula distancia', () => {
+    const e = new RideEngine({ route: flat(300), physics: DEFAULT_PHYSICS, loop: true });
+    e.start();
+    const s = run(e, 120, readings(250));
+    expect(s.status).toBe('riding');
+    expect(s.lap).toBeGreaterThanOrEqual(3);
+    expect(s.distanceM).toBeGreaterThan(900);
+    expect(s.positionM).toBeLessThan(300);
+    expect(s.distanceM).toBeCloseTo((s.lap - 1) * e.route.totalDistanceM + s.positionM, 3);
+    expect(e.getLapStarts()).toHaveLength(s.lap);
+    expect(e.getSamples().at(-1)!.lap).toBe(s.lap);
+  });
+
+  it('en circuito no cuenta como desnivel el salto del final al inicio', () => {
+    // Bajada de 1 km al 5 %: sin pedalear se baja sola; al volver arriba no debe sumar desnivel.
+    const down = processRoute(
+      Array.from({ length: 101 }, (_, i) => {
+        const d = (1000 * i) / 100;
+        return { lat: 39 + d / 111_195, lon: -0.4, ele: 200 - d * 0.05 };
+      }),
+    );
+    const e = new RideEngine({ route: down, physics: DEFAULT_PHYSICS, loop: true });
+    e.start();
+    const s = run(e, 200, readings(150));
+    expect(s.lap).toBeGreaterThan(1);
+    expect(s.ascentM).toBeLessThan(1);
+  });
 });
+

@@ -54,12 +54,19 @@ const toSummary = (r: Row): ActivitySummary => ({
 
 export async function saveActivity(
   db: SQLiteDatabase,
-  a: { id: string; routeId: string | null; routeName: string; startedAt: number },
+  a: {
+    id: string;
+    routeId: string | null;
+    routeName: string;
+    startedAt: number;
+    workoutId?: string | null;
+    workoutName?: string | null;
+  },
   summary: RideSummary,
   samples: readonly RideSample[],
 ): Promise<void> {
   await db.runAsync(
-    `INSERT INTO activities (${COLS}, samples) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO activities (${COLS}, samples, workout_id, workout_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     a.id,
     a.routeId,
     a.routeName,
@@ -74,6 +81,8 @@ export async function saveActivity(
     summary.maxHeartRateBpm,
     summary.avgCadenceRpm,
     JSON.stringify(samples),
+    a.workoutId ?? null,
+    a.workoutName ?? null,
   );
 }
 

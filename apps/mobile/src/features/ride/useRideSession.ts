@@ -8,7 +8,11 @@ import {
   SimulatedHeartRate,
   SimulatedTrainer,
   smoothBearing,
+  totalDurationS,
+  WorkoutEngine,
   type ProcessedRoute,
+  type Workout,
+  type WorkoutState,
   type RideSnapshot,
   type SimulatedRiderProfile,
 } from '@mapride/core';
@@ -58,6 +62,12 @@ export interface RideSessionControls {
   setTrainerMode(mode: TrainerControlMode): void;
   adjustErg(deltaW: number): void;
   engine: RideEngine;
+  /** Estado del entreno estructurado (null si se rueda sin entreno). */
+  workout: WorkoutState | null;
+  /** Potencia real por segundo del entreno (para la gráfica). */
+  workoutActualW: readonly (number | null)[];
+  skipWorkoutStep(): void;
+  adjustWorkoutIntensity(delta: number): void;
 }
 
 /**
@@ -71,6 +81,10 @@ export function useRideSession(
   mapRef: RefObject<RideMapHandle | null>,
   /** true: usar el simulador aunque haya rodillo; false: esperar al rodillo guardado. */
   useSimulator: boolean,
+  /** Entreno estructurado: el rodillo va en ERG con sus objetivos. */
+  workoutDef: Workout | null = null,
+  /** Circuito: la ruta se repite (siempre con entreno). */
+  loop = false,
 ): RideSessionControls {
   const engine = useMemo(
     () =>
@@ -79,6 +93,7 @@ export function useRideSession(
         physics: physicsFromSettings(settings),
         airDensityFromAltitude: settings.airDensityFromAltitude,
         temperatureC: settings.temperatureC,
+        loop: loop || workoutDef != null,
       }),
     // La sesión se crea una vez por ruta; la física se fija al empezar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -94,6 +109,14 @@ export function useRideSession(
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route],
   );
+
+  const wk = useMemo(
+    () => (workoutDef ? new WorkoutEngine(workoutDef, settings.ftpW) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [workoutDef],
+  );
+  const actualRef = useRef<(number | null)[]>(workoutDef ? new Array(Math.ceil(totalDurationS(workoutDef))).fill(null) : []);
+  const [workoutState, setWorkoutState] = useState<WorkoutState | null>(() => wk?.state() ?? null);
 
   const [snapshot, setSnapshot] = useState<RideSnapshot>(() => engine.snapshot());
   const [simProfile, setSimProfileState] = useState<SimulatedRiderProfile>(simTrainer.getProfile());
@@ -136,6 +159,10 @@ export function useRideSession(
       const status = engine.getStatus();
       const riding = status === 'riding';
 
+      // --- Entreno: sólo avanza mientras se rueda; al terminar, vuelve a modo pendiente.
+      const ws = wk ? (riding ? wk.tick(dt) : wk.state()) : null;
+      const wkTarget = ws && !ws.finished ? ws.targetW : null;
+
       // --- Fuentes de datos
       const device = useSimulator ? null : getTrainer();
       const waiting = !useSimulator && !device;
@@ -152,7 +179,15 @@ export function useRideSession(
       } else {
         // El "ciclista" simulado sólo pedalea mientras se rueda.
         const tr = riding ? simTrainer.update(dt) : { powerW: 0, cadenceRpm: 0 };
-        if (riding) void simTrainer.setMode(m === 'erg' ? { kind: 'erg', targetPowerW: erg } : { kind: 'simulation', grade: engine.currentGrade() });
+        if (riding) {
+          void simTrainer.setMode(
+            wkTarget != null
+              ? { kind: 'erg', targetPowerW: wkTarget }
+              : m === 'erg' && !wk
+                ? { kind: 'erg', targetPowerW: erg }
+                : { kind: 'simulation', grade: engine.currentGrade() },
+          );
+        }
         powerW = tr.powerW;
         cadenceRpm = tr.cadenceRpm ?? null;
       }
@@ -167,11 +202,16 @@ export function useRideSession(
         }
         const ctrl = controllerRef.current.ctrl;
         ctrl.setSettings(resistanceFromSettings(st));
-        if (m === 'erg' && device.capabilities.erg) ctrl.erg(erg, now);
+        if (wkTarget != null && device.capabilities.erg) ctrl.erg(wkTarget, now);
+        else if (!wk && m === 'erg' && device.capabilities.erg) ctrl.erg(erg, now);
         else ctrl.simulate(engine.currentGrade(), now);
       }
 
       const snap = engine.tick(dt, { powerW, cadenceRpm, heartRateBpm }, now);
+      if (ws && wk && riding && !ws.finished) {
+        const pos = Math.floor(totalDurationS(wk.workout) - ws.totalRemainingS);
+        if (pos >= 0 && pos < actualRef.current.length) actualRef.current[pos] = powerW;
+      }
       const shownPower =
         st.smoothPower && snap.powerW != null ? Math.round(smooth.push(snap.powerW, now)) : snap.powerW;
 
@@ -189,6 +229,7 @@ export function useRideSession(
       n += 1;
       if (n % UI_EVERY_N_TICKS === 0 || snap.status !== status) {
         setSnapshot({ ...snap, powerW: shownPower });
+        if (ws) setWorkoutState(ws);
         setTrainerStatus({
           source: device ? 'trainer' : waiting ? 'waiting' : 'simulator',
           name: device?.name ?? null,
@@ -203,7 +244,7 @@ export function useRideSession(
       }
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [engine, simTrainer, simHr, mapRef, useSimulator]);
+  }, [engine, simTrainer, simHr, mapRef, useSimulator, wk]);
 
   // Al salir, el rodillo vuelve a llano.
   useEffect(
@@ -246,6 +287,17 @@ export function useRideSession(
     },
     [simTrainer],
   );
+  const skipWorkoutStep = useCallback(() => {
+    wk?.skipStep();
+    if (wk) setWorkoutState(wk.state());
+  }, [wk]);
+  const adjustWorkoutIntensity = useCallback(
+    (delta: number) => {
+      wk?.adjustIntensity(delta);
+      if (wk) setWorkoutState(wk.state());
+    },
+    [wk],
+  );
   const adjustErg = useCallback((delta: number) => setErgTarget((w) => Math.min(1500, Math.max(50, w + delta))), []);
 
   return {
@@ -262,5 +314,9 @@ export function useRideSession(
     setTrainerMode: setMode,
     adjustErg,
     engine,
+    workout: workoutState,
+    workoutActualW: actualRef.current,
+    skipWorkoutStep,
+    adjustWorkoutIntensity,
   };
 }

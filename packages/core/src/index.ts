@@ -15,3 +15,6 @@ export * from './devices/ble';
 export * from './control/resistance-controller';
 export * from './route/estimate';
 export * from './stats/weekly';
+export * from './workout/model';
+export * from './workout/engine';
+export * from './parsers/workout';
