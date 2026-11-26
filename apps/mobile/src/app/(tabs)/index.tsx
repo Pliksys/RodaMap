@@ -11,6 +11,9 @@ import { listActivities, type ActivitySummary } from '../../db/activities';
 import { CATEGORY_LABELS, listRoutes, type RouteSummary } from '../../db/routes';
 import { listWorkouts, type WorkoutRecord } from '../../db/workouts';
 import { StatusBarRow } from '../../features/home/StatusBarRow';
+import { FormCard } from '../../features/home/FormCard';
+import { useTraining } from '../../features/plans/useTraining';
+import { libraryWorkoutId } from '../../db/plan';
 import { Tile } from '../../features/home/Tile';
 import { RouteCard } from '../../features/routes/RouteCard';
 import { useEstimate } from '../../features/routes/useEstimate';
@@ -33,6 +36,7 @@ export default function HomeTab() {
   const [routes, setRoutes] = useState<RouteSummary[]>([]);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([]);
+  const training = useTraining(60);
 
   const reload = useCallback(() => {
     void listRoutes(db).then(setRoutes);
@@ -42,7 +46,11 @@ export default function HomeTab() {
   useFocusEffect(reload);
 
   const now = Date.now();
-  const week = useMemo(() => weekSummary(activities, now, settings.ftpW), [activities, settings.ftpW, now]);
+  // TSS semanal con la potencia normalizada guardada de cada actividad.
+  const week = useMemo(
+    () => weekSummary(activities.map((a) => ({ ...a, normalizedPowerW: a.npW })), now, settings.ftpW),
+    [activities, settings.ftpW, now],
+  );
   const streak = useMemo(() => streakDays(activities.map((a) => a.startedAt), now), [activities, now]);
   const todayIndex = Math.floor((now - startOfWeek(now)) / 86_400_000);
 
@@ -76,6 +84,31 @@ export default function HomeTab() {
 
       {/* Tarjetas grandes */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+        {training.plan && (() => {
+          const p = training.plan;
+          const session = p.todaySession ?? p.next;
+          const w = session ? workouts.find((x) => x.id === libraryWorkoutId(session.workoutId)) : null;
+          const isToday = !!p.todaySession;
+          return (
+            <Pressable onPress={() => (w ? router.push({ pathname: '/workout/[id]', params: { id: w.id } }) : router.push({ pathname: '/plan/[id]', params: { id: p.def.id } }))}>
+              <Gradient name="orange" style={[styles.hero, { width: heroW * 0.85, height: heroH }]}>
+                <Text style={styles.kicker}>{isToday ? 'HOY · ' : 'PRÓXIMO · '}{p.def.name.toUpperCase()}</Text>
+                <Text style={[styles.heroTitle, compact && { fontSize: 24 }]} numberOfLines={2}>
+                  {p.todaySession?.status === 'done' ? '¡Hecho! 💪' : (w?.name ?? (session ? session.workoutId : 'Plan terminado'))}
+                </Text>
+                <Text style={styles.heroStats}>
+                  {session && !isToday ? `${new Date(session.day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })} · ` : ''}
+                  Semana {session?.week ?? p.def.weeks.length} de {p.def.weeks.length} · {p.progress.done}/{p.progress.total} sesiones
+                </Text>
+                <View style={styles.heroFooter}>
+                  {w && p.todaySession?.status !== 'done' && (
+                    <Button title={isToday ? 'Entrenar' : 'Ver entreno'} variant="cta" compact onPress={() => router.push({ pathname: '/workout/[id]', params: { id: w.id } })} />
+                  )}
+                </View>
+              </Gradient>
+            </Pressable>
+          );
+        })()}
         {featured && (
           <Pressable onPress={() => openRoute(featured.id)}>
             <Gradient name="hero" style={[styles.hero, { width: heroW, height: heroH }]}>
@@ -127,6 +160,10 @@ export default function HomeTab() {
             ))}
           </View>
         </Gradient>
+
+        <Pressable onPress={() => router.push('/perfil')}>
+          <FormCard series={training.fitness} width={heroW * 0.85} height={heroH} compact={compact} />
+        </Pressable>
 
         <Pressable onPress={() => router.push('/entrena')}>
           <Gradient name="orange" style={[styles.hero, { width: heroW * 0.75, height: heroH }]}>

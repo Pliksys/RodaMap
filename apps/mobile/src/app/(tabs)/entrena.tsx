@@ -3,7 +3,9 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { filterWorkouts, WORKOUT_CATEGORIES, type WorkoutFilter } from '@mapride/core';
+import { filterWorkouts, PLANS, WORKOUT_CATEGORIES, type WorkoutFilter } from '@mapride/core';
+import { PlanCard } from '../../features/plans/PlanCard';
+import { useTraining } from '../../features/plans/useTraining';
 import { Button } from '../../components/Button';
 import { Gradient } from '../../components/Gradient';
 import { Icon } from '../../components/Icon';
@@ -44,6 +46,7 @@ export default function TrainTab() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string | null>(null);
   const [duration, setDuration] = useState<Duration>('all');
+  const { plan } = useTraining(7);
 
   const reload = useCallback(() => {
     void listWorkouts(db).then(setAll);
@@ -151,16 +154,47 @@ export default function TrainTab() {
         />
       ) : (
         <ScrollView contentContainerStyle={styles.content}>
+          {plan && (
+            <Pressable onPress={() => router.push({ pathname: '/plan/[id]', params: { id: plan.def.id } })}>
+              <Gradient name="hero" style={styles.planBanner}>
+                <Text style={styles.sectionTagText}>Plan en curso · {plan.def.name}</Text>
+                <Text style={styles.planBannerText}>
+                  {plan.todaySession
+                    ? `Hoy: ${all.find((w) => w.id === `lib:${plan.todaySession!.workoutId}`)?.name ?? plan.todaySession.workoutId}`
+                    : plan.next
+                      ? `Próxima sesión: ${new Date(plan.next.day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' })}`
+                      : 'Plan terminado'}
+                  {'  ·  '}
+                  {plan.progress.done}/{plan.progress.total} sesiones
+                </Text>
+              </Gradient>
+            </Pressable>
+          )}
           {row('Mis entrenamientos', mine, 'orange', 'Importa un .zwo/.erg/.mrc/.fit o crea uno con el editor.')}
           {row('Tests de FTP', library.filter((w) => w.category === 'Tests'), 'hero')}
           {WORKOUT_CATEGORIES.filter((c) => c !== 'Tests').map((c) =>
             row(c, library.filter((w) => w.category === c), CATEGORY_GRADIENT[c] ?? 'violet'),
           )}
           <View style={styles.section}>
-            <Gradient name="slate" style={styles.sectionTag}>
+            <Gradient name="hero" style={styles.sectionTag}>
               <Text style={styles.sectionTagText}>Planes</Text>
             </Gradient>
-            <Text style={styles.dim}>Planes de varias semanas con calendario y entreno del día: llegan en la parte 6.</Text>
+            <FlatList
+              horizontal
+              data={PLANS}
+              keyExtractor={(p) => p.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: 12 }}
+              renderItem={({ item }) => (
+                <PlanCard
+                  plan={item}
+                  ftpW={ftpW}
+                  width={cardWidth}
+                  active={plan?.def.id === item.id}
+                  onPress={() => router.push({ pathname: '/plan/[id]', params: { id: item.id } })}
+                />
+              )}
+            />
           </View>
         </ScrollView>
       )}
@@ -206,6 +240,8 @@ const styles = StyleSheet.create({
   sep: { width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 4 },
   content: { padding: 16, gap: 18 },
   section: { gap: 10 },
+  planBanner: { borderRadius: 14, padding: 14, gap: 4 },
+  planBannerText: { color: '#fff', fontWeight: '700' },
   sectionTag: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },
   sectionTagText: { color: '#fff', fontWeight: '900', fontSize: 13, letterSpacing: 0.5, textTransform: 'uppercase' },
   dim: { color: colors.textDim },

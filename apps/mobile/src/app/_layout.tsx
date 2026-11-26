@@ -74,6 +74,7 @@ export default function RootLayout() {
             <Stack.Screen name="workout/[id]" options={{ title: 'Entreno' }} />
             <Stack.Screen name="route/round-trip" options={{ title: 'Ruta desde mi ubicación' }} />
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
+            <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>

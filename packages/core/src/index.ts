@@ -27,3 +27,6 @@ export * from './stats/power';
 export * from './fit/activity';
 export * from './route/round-trip';
 export * from './route/round-trip-plan';
+export * from './stats/fitness';
+export * from './stats/records';
+export * from './plans/plans';

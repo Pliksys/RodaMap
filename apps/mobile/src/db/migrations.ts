@@ -77,6 +77,12 @@ const MIGRATIONS: string[] = [
   ALTER TABLE workouts ADD COLUMN unit TEXT;
   ALTER TABLE workouts ADD COLUMN test TEXT;
   `,
+  // v5: carga (TSS/NP) y mejores marcas por actividad (curva de forma y récords)
+  `
+  ALTER TABLE activities ADD COLUMN np_w REAL;
+  ALTER TABLE activities ADD COLUMN tss REAL;
+  ALTER TABLE activities ADD COLUMN bests TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
