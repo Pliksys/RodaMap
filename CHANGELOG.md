@@ -23,6 +23,7 @@ Cada PR añade sus cambios en "Sin publicar".
 - Ruta circular desde la ubicación (BRouter).
 - Versión y compilación visibles en Perfil; informe de errores con la versión real.
 - Workflow de Release con versión semver (patch/minor/major), etiqueta y Release.
+- Arreglos: botón de volver mostraba "(tabs)" (ahora "Atrás"); etiquetas de filtros cortadas en Rutas y Entrena.
 
 ## 0.1.0 — 2026-11-26 (compilaciones 1–6)
 

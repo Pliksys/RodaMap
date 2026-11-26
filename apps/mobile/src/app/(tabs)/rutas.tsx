@@ -166,9 +166,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   searchInput: { flex: 1, color: colors.text, paddingVertical: 8 },
-  chipsBar: { flexGrow: 0, marginTop: 10, marginBottom: 8 },
+  // flexShrink: 0 para que la lista de debajo no le quite altura (cortaba las etiquetas en iOS).
+  chipsBar: { flexGrow: 0, flexShrink: 0, minHeight: 40, marginTop: 10, marginBottom: 8 },
   chips: { gap: 8, paddingHorizontal: 16, alignItems: 'center' },
   chip: {
+    justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 16,

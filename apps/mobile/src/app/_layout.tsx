@@ -50,6 +50,8 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: colors.surface },
               headerTintColor: colors.text,
+              // Sin esto iOS pone de texto el nombre interno del grupo de pestañas, "(tabs)".
+              headerBackTitle: 'Atrás',
               // La cabecera ya respeta la barra de estado; el resto de bordes, aquí.
               contentStyle: {
                 backgroundColor: colors.bg,
@@ -59,7 +61,7 @@ export default function RootLayout() {
               },
             }}
           >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'MapRide' }} />
             <Stack.Screen name="route/[id]" options={{ title: 'Ruta' }} />
             <Stack.Screen
               name="ride/[id]"
