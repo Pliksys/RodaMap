@@ -50,8 +50,8 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: colors.surface },
               headerTintColor: colors.text,
-              // Sin esto iOS pone de texto el nombre interno del grupo de pestañas, "(tabs)".
-              headerBackTitle: 'Atrás',
+              // Botón de volver sólo con la flecha (sin texto; iOS ponía "(tabs)").
+              headerBackButtonDisplayMode: 'minimal',
               // La cabecera ya respeta la barra de estado; el resto de bordes, aquí.
               contentStyle: {
                 backgroundColor: colors.bg,
