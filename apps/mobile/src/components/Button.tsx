@@ -4,7 +4,7 @@ import { colors } from '../theme';
 interface Props {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'cta';
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   compact?: boolean;
@@ -25,7 +25,7 @@ export function Button({ title, onPress, variant = 'primary', disabled, style, c
         style,
       ]}
     >
-      <Text style={[styles.text, variant === 'ghost' && { color: colors.text }]}>{title}</Text>
+      <Text style={[styles.text, variant === 'ghost' && { color: colors.text }, variant === 'cta' && styles.ctaText]}>{title}</Text>
     </Pressable>
   );
 }
@@ -43,6 +43,8 @@ const styles = StyleSheet.create({
   secondary: { backgroundColor: colors.surfaceAlt, borderWidth: 1, borderColor: colors.border },
   danger: { backgroundColor: colors.danger },
   ghost: { backgroundColor: 'transparent' },
+  cta: { backgroundColor: colors.cta, borderRadius: 22, paddingHorizontal: 22 },
+  ctaText: { color: '#1a1433', fontWeight: '900', letterSpacing: 0.5, textTransform: 'uppercase' },
   pressed: { opacity: 0.7 },
   disabled: { opacity: 0.4 },
   text: { color: '#fff', fontWeight: '700', fontSize: 15 },

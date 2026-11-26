@@ -1,33 +1,23 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { Icon, type IconName } from '../../components/Icon';
+import { TabRail } from '../../components/TabRail';
 import { colors } from '../../theme';
 
-const tab = (title: string, icon: IconName) => ({
-  title,
-  tabBarIcon: ({ color }: { color: unknown }) => (
-    <Icon name={icon} size={24} color={typeof color === 'string' ? color : colors.textDim} />
-  ),
-});
-
-/** Navegación principal: barra lateral (la app se usa en horizontal). */
+/** Navegación principal: barra lateral estrecha (la app se usa en horizontal). */
 export default function TabsLayout() {
   return (
     <Tabs
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      tabBar={(props) => <TabRail {...(props as any)} />}
       screenOptions={{
         headerShown: false,
         tabBarPosition: 'left',
-        tabBarVariant: 'material',
-        tabBarActiveTintColor: colors.accent,
-        tabBarInactiveTintColor: colors.textDim,
-        tabBarStyle: { backgroundColor: colors.surface, borderRightColor: colors.border },
-        tabBarLabelStyle: { fontWeight: '700', fontSize: 11 },
         sceneStyle: { backgroundColor: colors.bg },
       }}
     >
-      <Tabs.Screen name="index" options={tab('Inicio', 'home')} />
-      <Tabs.Screen name="rutas" options={tab('Rutas', 'route')} />
-      <Tabs.Screen name="entrena" options={tab('Entrena', 'bolt')} />
-      <Tabs.Screen name="perfil" options={tab('Perfil', 'user')} />
+      <Tabs.Screen name="index" options={{ title: 'Inicio' }} />
+      <Tabs.Screen name="rutas" options={{ title: 'Rutas' }} />
+      <Tabs.Screen name="entrena" options={{ title: 'Entrena' }} />
+      <Tabs.Screen name="perfil" options={{ title: 'Perfil' }} />
     </Tabs>
   );
 }
