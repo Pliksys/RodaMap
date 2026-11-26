@@ -9,6 +9,15 @@ on:
         description: 'Compilar para todas las arquitecturas (más lento). Por defecto solo arm64-v8a, la de casi todos los móviles y tablets actuales.'
         type: boolean
         default: false
+  # Lo llama el workflow Release con la etiqueta de la versión.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+      all_abis:
+        type: boolean
+        default: false
 
 jobs:
   apk:
@@ -16,6 +25,8 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

@@ -195,9 +195,10 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
   },
   searchInput: { flex: 1, color: colors.text, paddingVertical: 8 },
-  chipsBar: { flexGrow: 0, marginTop: 10, marginBottom: 4 },
+  // flexShrink: 0 para que la lista de debajo no le quite altura (cortaba las etiquetas en iOS).
+  chipsBar: { flexGrow: 0, flexShrink: 0, minHeight: 40, marginTop: 10, marginBottom: 4 },
   chips: { gap: 8, paddingHorizontal: 16, alignItems: 'center' },
-  chip: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
+  chip: { justifyContent: 'center', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
   chipActive: { backgroundColor: colors.accent, borderColor: colors.accent },
   chipSubtle: { backgroundColor: 'transparent' },
   chipSubtleActive: { borderColor: colors.text },

@@ -2,7 +2,9 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatDistance, formatDuration, msToKmh, type RideSample } from '@mapride/core';
+import { formatDistance, formatDuration, msToKmh, normalizedPower, trainingStressScore, workKj, type RideSample } from '@mapride/core';
+import { shareActivityFit } from '../../services/export-fit';
+import { useSettings } from '../../state/settings';
 import { Button } from '../../components/Button';
 import { deleteActivity, getActivity, type ActivitySummary } from '../../db/activities';
 import { colors } from '../../theme';
@@ -13,12 +15,34 @@ export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [a, setA] = useState<Activity | null>(null);
+  const ftpW = useSettings((st) => st.settings.ftpW);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     getActivity(db, id).then(setA);
   }, [db, id]);
 
   if (!a) return null;
+  const power = a.samples.map((x) => x.powerW);
+  const np = normalizedPower(power);
+  const tss = np != null ? trainingStressScore(a.elapsedS, np, ftpW) : null;
+
+  const onExport = async () => {
+    setExporting(true);
+    try {
+      await shareActivityFit({
+        name: a.routeName,
+        startedAt: a.startedAt,
+        samples: a.samples,
+        includePosition: a.routeId != null,
+        ftpW,
+      });
+    } catch (e) {
+      Alert.alert('No se pudo exportar', e instanceof Error ? e.message : String(e));
+    } finally {
+      setExporting(false);
+    }
+  };
   const round = (v: number | null, unit: string) => (v == null ? '—' : `${Math.round(v)} ${unit}`);
 
   const onDelete = () =>
@@ -49,10 +73,17 @@ export default function ActivityScreen() {
         <Stat label="Pulso medio" value={round(a.avgHr, 'ppm')} />
         <Stat label="Pulso máx." value={round(a.maxHr, 'ppm')} />
         <Stat label="Cadencia media" value={round(a.avgCadence, 'rpm')} />
-        <Stat label="Muestras" value={String(a.samples.length)} />
+        <Stat label="Pot. normalizada" value={round(np, 'W')} />
+        <Stat label="TSS" value={tss != null ? String(Math.round(tss)) : '—'} />
+        <Stat label="IF" value={np != null ? (np / ftpW).toFixed(2).replace('.', ',') : '—'} />
+        <Stat label="Trabajo" value={`${Math.round(workKj(power))} kJ`} />
       </View>
-      <Text style={styles.dim}>La exportación a .fit y la subida a Garmin llegan en las fases 3 y 4.</Text>
+      <Text style={styles.dim}>
+        Exporta el .fit para subirlo a Garmin Connect, Strava o TrainingPeaks (se importa como ciclismo virtual). La subida
+        automática a Garmin llega en la fase 4.
+      </Text>
       <View style={styles.actions}>
+        <Button title={exporting ? 'Generando…' : 'Exportar .fit'} variant="cta" onPress={() => void onExport()} disabled={exporting} />
         <Button title="Volver al inicio" onPress={() => router.dismissTo('/')} />
         <Button title="Borrar" variant="secondary" onPress={onDelete} />
       </View>

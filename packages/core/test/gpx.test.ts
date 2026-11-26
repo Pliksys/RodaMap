@@ -41,7 +41,7 @@ describe('parseRouteFile', () => {
   it('elige el parser por extensión', () => {
     expect(parseRouteFile('Ruta.GPX', fixture('sample.gpx')).points.length).toBe(6);
   });
-  it('rechaza formatos aún no soportados', () => {
-    expect(() => parseRouteFile('ruta.tcx', '')).toThrow(/no soportado/);
+  it('rechaza formatos no soportados', () => {
+    expect(() => parseRouteFile('ruta.kml', '')).toThrow(/no soportado/);
   });
 });

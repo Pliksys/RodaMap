@@ -24,3 +24,5 @@ export * from './workout/ftp-test';
 export * from './workout/search';
 export * from './ride/auto-pause';
 export * from './stats/power';
+export * from './fit/activity';
+export * from './route/round-trip';

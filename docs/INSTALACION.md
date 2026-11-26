@@ -100,6 +100,11 @@ Cada versión de TestFlight caduca a los **90 días**; basta con subir una nueva
 
 ### 3. Siguientes versiones (desde GitHub, sin PC)
 
+**Lo normal: Actions → Release → Run workflow**, eligiendo *patch*, *minor* o *major* y
+para qué plataforma compilar. Sube la versión, crea la etiqueta y la Release y compila
+(ver `CHANGELOG.md`). Lo de abajo sirve para recompilar sin cambiar de versión.
+
+
 3. **Actions → iOS TestFlight → Run workflow** (sin marcar la casilla). Lanza la
    compilación en Expo y la envía sola a TestFlight; te llegará la actualización en la
    app TestFlight. La compilación se sigue en expo.dev → proyecto `mapride` → *Builds*.

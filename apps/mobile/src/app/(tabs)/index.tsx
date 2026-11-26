@@ -162,13 +162,14 @@ export default function HomeTab() {
           icon="plus"
           gradient="orange"
           title="Importar ruta"
-          subtitle="GPX de Strava o Garmin"
+          subtitle="GPX, TCX o FIT"
           onPress={() =>
             void pickAndImportRoute(db).then((r) => {
               if (r.status === 'imported') openRoute(r.id);
             })
           }
         />
+        <Tile icon="home" gradient="slate" title="Ruta desde casa" subtitle="Circuito automático" onPress={() => router.push('/route/round-trip')} />
         <Tile icon="heart" gradient="teal" title="Dispositivos" subtitle={`${connected}/${paired} conectados`} onPress={() => router.push('/devices')} />
       </ScrollView>
 

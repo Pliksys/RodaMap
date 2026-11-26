@@ -50,6 +50,8 @@ export default function RootLayout() {
             screenOptions={{
               headerStyle: { backgroundColor: colors.surface },
               headerTintColor: colors.text,
+              // Botón de volver sólo con la flecha (sin texto; iOS ponía "(tabs)").
+              headerBackButtonDisplayMode: 'minimal',
               // La cabecera ya respeta la barra de estado; el resto de bordes, aquí.
               contentStyle: {
                 backgroundColor: colors.bg,
@@ -59,7 +61,7 @@ export default function RootLayout() {
               },
             }}
           >
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+            <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'MapRide' }} />
             <Stack.Screen name="route/[id]" options={{ title: 'Ruta' }} />
             <Stack.Screen
               name="ride/[id]"
@@ -70,6 +72,7 @@ export default function RootLayout() {
             <Stack.Screen name="settings" options={{ title: 'Ajustes' }} />
             <Stack.Screen name="devices" options={{ title: 'Dispositivos' }} />
             <Stack.Screen name="workout/[id]" options={{ title: 'Entreno' }} />
+            <Stack.Screen name="route/round-trip" options={{ title: 'Ruta desde mi ubicación' }} />
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
           </Stack>
         </SQLiteProvider>

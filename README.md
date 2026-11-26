@@ -15,10 +15,20 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 4/6 |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 5/6 |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 5: .fit, importación y ruta desde casa
+
+- **Exportar .fit** de cada actividad (SDK oficial de Garmin): ciclismo virtual con
+  potencia, cadencia, pulso, velocidad, distancia, altitud, GPS virtual (no en entrenos
+  sin mapa), un *lap* por vuelta y totales con NP, IF y TSS. Se comparte con la hoja del
+  sistema (Garmin Connect, Strava, TrainingPeaks, Archivos…).
+- **Importar rutas** en **GPX, TCX y FIT** (recorridos o actividades con GPS).
+- **Ruta desde mi ubicación**: circuito de 10–60 km que empieza y acaba en casa,
+  generado con BRouter (round trip, con calibración de distancia) y botón *Otra ruta*.
 
 ### Fase 3 — parte 4: sesión
 

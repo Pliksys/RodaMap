@@ -1,6 +1,6 @@
 import { File, Paths } from 'expo-file-system';
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
+import { appVersionLabel } from '../util/version';
 
 /**
  * Diagnóstico de errores: guarda el último error fatal en un archivo para
@@ -26,7 +26,7 @@ export function describeError(error: unknown, fatal: boolean): StoredError {
     stack: e.stack?.split('\n').slice(0, 25).join('\n'),
     fatal,
     at: new Date().toISOString(),
-    version: `${Constants.expoConfig?.version ?? '?'} (${Constants.nativeBuildVersion ?? '?'})`,
+    version: appVersionLabel(),
     platform: `${Platform.OS} ${Platform.Version}`,
   };
 }
