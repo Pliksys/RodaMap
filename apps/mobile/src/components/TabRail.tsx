@@ -1,3 +1,4 @@
+import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '../theme';
@@ -5,14 +6,12 @@ import { Icon, type IconName } from './Icon';
 
 const ICONS: Record<string, IconName> = { index: 'home', rutas: 'route', entrena: 'bolt', perfil: 'user' };
 
-interface RailProps {
-  state: { index: number; routes: { key: string; name: string }[] };
-  descriptors: Record<string, { options: { title?: string } }>;
-  navigation: { emit(e: { type: 'tabPress'; target: string; canPreventDefault: true }): { defaultPrevented: boolean }; navigate(name: string): void };
-}
-
-/** Barra lateral estrecha (estilo Rouvy): icono en una píldora y texto debajo. */
-export function TabRail({ state, descriptors, navigation }: RailProps) {
+/**
+ * Barra lateral estrecha (estilo Rouvy): icono en una píldora y texto debajo.
+ * Usa la misma API que la barra oficial de expo-router (`emitter` y
+ * `navigateToTab`; aquí no se recibe `navigation`).
+ */
+export function TabRail({ state, descriptors, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.rail, { paddingTop: insets.top + 18, paddingBottom: insets.bottom + 12 }]}>
@@ -24,8 +23,8 @@ export function TabRail({ state, descriptors, navigation }: RailProps) {
           const focused = state.index === i;
           const title = descriptors[route.key]?.options.title ?? route.name;
           const onPress = () => {
-            const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!focused && !e.defaultPrevented) navigation.navigate(route.name);
+            const e = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !e.defaultPrevented) navigateToTab(route.key);
           };
           return (
             <Pressable key={route.key} onPress={onPress} style={styles.item} hitSlop={6}>
