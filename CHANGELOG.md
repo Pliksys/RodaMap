@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.1.2 — 2026-11-26
+
 - Ruta desde casa: por **distancia** (10–80 km o escrita) o por **tiempo** (45′–3h o
   escrito, con el modelo físico y tu FTP); **desnivel** objetivo (llano, ondulado,
   montaña o metros) probando 3 direcciones; reintentos automáticos si BRouter falla y
