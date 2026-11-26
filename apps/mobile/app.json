@@ -55,6 +55,12 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "a8825462-49fe-487a-9003-b71afe957fdc"
+      }
+    },
+    "owner": "pliksys"
   }
 }
