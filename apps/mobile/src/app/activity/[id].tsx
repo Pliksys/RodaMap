@@ -53,7 +53,7 @@ export default function ActivityScreen() {
       </View>
       <Text style={styles.dim}>La exportación a .fit y la subida a Garmin llegan en las fases 3 y 4.</Text>
       <View style={styles.actions}>
-        <Button title="Volver a la biblioteca" onPress={() => router.dismissTo('/')} />
+        <Button title="Volver al inicio" onPress={() => router.dismissTo('/')} />
         <Button title="Borrar" variant="secondary" onPress={onDelete} />
       </View>
     </ScrollView>

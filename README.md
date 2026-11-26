@@ -15,10 +15,21 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 0 | Monorepo, CI, tests | ✅ |
 | 1 | GPX + simulador + mapa 2D con velocidad virtual + overlay + perfil | ✅ (pendiente de prueba en dispositivo) |
 | 2 | Rodillo real BLE (FTMS: lectura, ERG, simulación) y pulsómetro | ✅ (pendiente de prueba con el D500) |
-| 3 | Entrenos estructurados (.zwo/.erg/.mrc/.fit) y exportación .fit | ⏳ |
+| 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | 🚧 parte 1/6 |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D / Street View e integración con Strava | ⏳ |
+
+### Fase 3 — parte 1: navegación
+
+- Barra lateral con cuatro pestañas: **Inicio**, **Rutas**, **Entrena** y **Perfil**.
+- **Inicio**: saludo con FTP y W/kg, estado de rodillo/pulso, ruta del día (prioriza
+  favoritas), accesos rápidos, resumen de la semana (tiempo, km, desnivel, kJ, TSS,
+  barras por día y racha), rutas destacadas y últimas actividades.
+- **Rutas**: buscador, categorías (incluidas ★ Favoritas), filtro por distancia y
+  tarjetas con perfil coloreado, distancia, desnivel, pendiente máxima y tiempo estimado.
+- **Entrena**: estructura de las secciones (se activan en las siguientes partes).
+- **Perfil**: datos del ciclista, dispositivos e historial.
 
 ### Qué hace la fase 2
 

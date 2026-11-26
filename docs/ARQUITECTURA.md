@@ -444,8 +444,33 @@ Alcance acordado con el usuario:
   (umbral ~20 W o cadencia > 0). La pantalla muestra tiempo, distancia, desnivel, vueltas,
   potencia media/máx/NP, pulso medio/máx, cadencia, kJ/kcal y velocidad media, con
   *Seguir* y *Terminar* (Guardar/Descartar). En un entreno, el bloque no avanza en pausa.
+- **Arranque automático**: la sesión empieza sola al detectar pedaleo (mismo umbral que la
+  reanudación: ~20 W o cadencia > 0), sin tener que pulsar *Empezar* (el botón sigue).
 - Importar rutas TCX y FIT.
 - Generación del `.fit` de actividad + historial + exportar/compartir.
+- **Ciclista animado** en el mapa en lugar de la flecha, con el pedaleo al ritmo de la
+  cadencia real (ver `docs/IDEAS.md`).
+- **Nueva navegación con 4 pestañas**:
+  - **Inicio** (estilo Rouvy): cabecera con FTP, W/kg y estado de rodillo/pulsómetro;
+    bloque "Hoy" (sesión destacada + accesos *Rodar ruta*, *Entreno libre ERG*, *Rodar lo
+    último*); resumen semanal (horas, km, desnivel, kJ, TSS, mini-gráfica y racha);
+    carrusel de rutas destacadas; últimas actividades.
+  - **Rutas**: categorías en fila deslizante (Puertos, Valencia/Alicante, Circuitos,
+    Triatlón, Importadas, Favoritas); tarjetas con miniatura satélite, perfil coloreado,
+    distancia, desnivel, pendiente máx. y tiempo estimado; buscador y filtros; favoritas;
+    importar.
+  - **Entrena**: *Importar* (.zwo/.erg/.mrc/.fit); **Mis entrenamientos** (importados);
+    **Biblioteca MapRide** por tipo (Recuperación, Z2, Tempo, Sweet Spot, Umbral, VO2max,
+    Anaeróbico, Sprints) con ~20 entrenos en %FTP; **Tests** (rampa y FTP 20′, que
+    actualizan el FTP); **buscador** (duración, tipo, TSS, IF). Cada entreno muestra
+    gráfica, duración, TSS e IF y *Empezar* (en ruta, en circuito o sin mapa).
+  - **Perfil**: datos del ciclista y FTP, historial de actividades, dispositivos y ajustes.
+- **Planes de entrenamiento** de varias semanas (p. ej. "Base aeróbica 4 semanas",
+  "Mejora FTP 6 semanas") con calendario, progreso y el entreno del día en Inicio.
+- **Creador/editor de entrenamientos** por bloques (en %FTP o vatios), que se guardan en
+  *Mis entrenamientos*.
+- **Curva de forma y récords** en Inicio: CTL/ATL/TSB (tipo TrainingPeaks) a partir del
+  TSS de las actividades y récords de potencia (5 s, 1′, 5′, 20′).
 - Tests: parsers de entrenos, motor de entrenos, vueltas, pausa automática y FIT (round-trip).
 
 ### Fase 4 — Sincronización con Garmin

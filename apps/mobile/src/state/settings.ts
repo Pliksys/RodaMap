@@ -6,6 +6,8 @@ import { getSetting, setSetting } from '../db/settings';
 export type MapStyleId = 'satellite' | 'streets';
 
 export interface AppSettings {
+  /** Nombre que se muestra en Inicio y Perfil. */
+  riderName: string;
   riderMassKg: number;
   bikeMassKg: number;
   cda: number;
@@ -33,6 +35,7 @@ export interface AppSettings {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  riderName: '',
   riderMassKg: DEFAULT_PHYSICS.riderMassKg,
   bikeMassKg: DEFAULT_PHYSICS.bikeMassKg,
   cda: DEFAULT_PHYSICS.cda,

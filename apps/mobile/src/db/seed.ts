@@ -23,7 +23,12 @@ export async function seedBuiltinRoutes(db: SQLiteDatabase): Promise<void> {
   const version = hashString(JSON.stringify(ROUTES));
   if ((await getSetting<string>(db, VERSION_KEY)) === version) return;
   await db.withTransactionAsync(async () => {
-    await db.runAsync("DELETE FROM routes WHERE origin = 'builtin'");
+    // Se borran sólo las precargadas que ya no existen (así se conservan las favoritas).
+    const ids = ROUTES.map((r) => `builtin:${r.id}`);
+    await db.runAsync(
+      `DELETE FROM routes WHERE origin = 'builtin' AND id NOT IN (${ids.map(() => '?').join(',')})`,
+      ...ids,
+    );
     for (const r of ROUTES) {
       const data = processRoute(r.points.map(([lat, lon, ele]) => ({ lat, lon, ele: ele ?? undefined })));
       await upsertRoute(db, {
