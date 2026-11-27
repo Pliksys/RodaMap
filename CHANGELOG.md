@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.2 — 2026-11-27
+
 - **Logo y letras de MapRide**: una ruta que dibuja una "M" con dos puertos y el ciclista
   en la cima. Nuevo icono de la app.
 - **Pantalla de carga** al abrir: logo, "MapRide" debajo y *Cargando…*.
