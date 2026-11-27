@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>MapRide 3D</title>
+<style>
+  :root { --overlay: rgba(14, 11, 30, 0.72); --text: #f4f2ff; --dim: #a39fc4; --accent: #ff7a1a; --alt: #29234f; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #120f24; color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', system-ui, sans-serif; -webkit-user-select: none; user-select: none; }
+  #app, canvas { position: fixed; inset: 0; display: block; }
+  .bar { position: fixed; display: flex; gap: 8px; align-items: center; z-index: 2; }
+  .top { top: max(10px, env(safe-area-inset-top)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); justify-content: space-between; }
+  .bottom { bottom: max(10px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); flex-wrap: wrap; }
+  .chip { background: var(--overlay); border-radius: 12px; padding: 7px 11px; font-weight: 800; font-size: 14px; font-variant-numeric: tabular-nums; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .lbl { color: var(--dim); font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; display: block; }
+  button { border: 0; color: var(--text); background: var(--alt); border-radius: 10px; padding: 8px 12px; font-weight: 800; font-size: 13px; font-family: inherit; }
+  button.on { background: var(--accent); color: #fff; }
+  .group { display: flex; gap: 4px; background: var(--overlay); padding: 4px; border-radius: 12px; }
+  #fps { font-size: 12px; }
+  #fps.ok { color: #34d399; } #fps.mid { color: #facc15; } #fps.bad { color: #ef4444; }
+  #loading { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 14px; align-items: center; justify-content: center; background: #120f24; text-align: center; padding: 24px; }
+  #loading.hidden { display: none; }
+  .brand { font-size: 34px; font-weight: 900; font-style: italic; } .brand b { color: var(--accent); }
+  #loadingText { color: var(--dim); font-weight: 700; }
+  .spacer { flex: 1; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="loading"><div class="brand">Map<b>Ride</b> 3D</div><div id="loadingText">Cargando…</div></div>
+<div class="bar top">
+  <div class="chip"><span class="lbl">Prueba 3D</span><span id="routeName"></span></div>
+  <div class="chip" id="fps">— fps</div>
+  <div class="group">
+    <button data-quality="baja">Baja</button><button data-quality="media">Media</button><button data-quality="alta">Alta</button>
+  </div>
+  <button id="exitBtn">Salir</button>
+</div>
+<div class="bar bottom">
+  <div class="chip"><span class="lbl">Distancia</span><span id="km"></span></div>
+  <div class="chip"><span class="lbl">Velocidad</span><span id="spd"></span></div>
+  <div class="chip"><span class="lbl">Pendiente</span><span id="grd"></span></div>
+  <div class="chip"><span class="lbl">Altitud</span><span id="alt"></span></div>
+  <div class="group"><button id="powerDown">−</button><div class="chip" id="pwr" style="background:none;backdrop-filter:none"></div><button id="powerUp">+</button></div>
+  <div class="spacer"></div>
+  <div class="group"><button data-mult="1" class="on">×1</button><button data-mult="2">×2</button><button data-mult="4">×4</button><button data-mult="8">×8</button></div>
+  <button id="camBtn">🎥 Detrás</button>
+</div>
+<script>/*__BUNDLE__*/</script>
+</body>
+</html>

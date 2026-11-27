@@ -107,6 +107,10 @@ export default function RootLayout() {
             <Stack.Screen name="route/round-trip" options={{ title: 'Ruta desde mi ubicación' }} />
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
+            <Stack.Screen
+              name="scene3d/[id]"
+              options={{ headerShown: false, gestureEnabled: false, contentStyle: { backgroundColor: '#120f24' } }}
+            />
             <Stack.Screen name="logros" options={{ title: 'Logros y trofeos' }} />
             <Stack.Screen name="personalizacion" options={{ title: 'Personalización' }} />
           </Stack>

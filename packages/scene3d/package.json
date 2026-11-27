@@ -1,0 +1,20 @@
+{
+  "name": "@mapride/scene3d",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Escena 3D de MapRide (Three.js) que se ejecuta dentro de una vista web de la app.",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@mapride/core": "workspace:*",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "0.170.0",
+    "esbuild": "^0.28.2",
+    "typescript": "~6.0.3"
+  }
+}

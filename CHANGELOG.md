@@ -18,6 +18,12 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Prueba 3D (beta)** en la ficha de cada ruta: la ruta con su relieve real en 3D
+  (Three.js), con carretera, arcenes del color de la pendiente, bosques, hierba y un
+  ciclista que pedalea. Recorrido automático (potencia ±, velocidad ×1–×8), tres cámaras
+  (detrás, lejos, lateral), calidad baja/media/alta y contador de fps para medir el
+  rendimiento en el móvil.
+
 ## 0.2.4 — 2026-11-27
 
 - **Arreglado**: la app se cerraba al entrar a rodar en 0.2.3. El relieve sombreado
