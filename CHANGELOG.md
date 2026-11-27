@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.3 — 2026-11-27
+
 - **Relieve sombreado** sobre el satélite: montañas y valles se leen mucho mejor.
 - **Ruta coloreada por pendiente** (azul bajada, verde llano, amarillo, naranja, rojo y
   morado en los muros) y **lo ya recorrido atenuado**.
