@@ -9,9 +9,11 @@ interface Props {
   color?: string;
   large?: boolean;
   compact?: boolean;
+  /** Etiqueta de zona (p. ej. "Z3 · Tempo") con su color. */
+  badge?: { text: string; color: string } | null;
 }
 
-export const MetricTile = memo(function MetricTile({ label, value, unit, color, large, compact }: Props) {
+export const MetricTile = memo(function MetricTile({ label, value, unit, color, large, compact, badge }: Props) {
   return (
     <View style={styles.tile}>
       <Text style={[styles.label, compact && styles.labelCompact]} numberOfLines={1}>
@@ -30,6 +32,11 @@ export const MetricTile = memo(function MetricTile({ label, value, unit, color, 
         {value}
         {unit ? <Text style={styles.unit}> {unit}</Text> : null}
       </Text>
+      {badge ? (
+        <Text style={[styles.badge, { backgroundColor: badge.color }, compact && styles.badgeCompact]} numberOfLines={1}>
+          {badge.text}
+        </Text>
+      ) : null}
     </View>
   );
 });
@@ -47,5 +54,16 @@ const styles = StyleSheet.create({
   valueCompact: { fontSize: 17 },
   valueLargeCompact: { fontSize: 23 },
   labelCompact: { fontSize: 9 },
+  badge: {
+    color: '#0d0b1c',
+    fontSize: 10,
+    fontWeight: '900',
+    paddingHorizontal: 6,
+    paddingVertical: 1,
+    borderRadius: 6,
+    overflow: 'hidden',
+    marginTop: 1,
+  },
+  badgeCompact: { fontSize: 9, paddingHorizontal: 4 },
   unit: { fontSize: 13, fontWeight: '500', color: colors.textDim },
 });

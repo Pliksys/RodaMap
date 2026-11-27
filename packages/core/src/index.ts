@@ -30,3 +30,4 @@ export * from './route/round-trip-plan';
 export * from './stats/fitness';
 export * from './stats/records';
 export * from './plans/plans';
+export * from './stats/zones';

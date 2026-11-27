@@ -38,6 +38,8 @@ export interface AppSettings {
   autoPauseSeconds: number;
   /** Color del maillot del ciclista en el mapa. */
   jerseyColor: string;
+  /** Método de las zonas de pulso: % FC máxima o Karvonen (reserva). */
+  hrZoneMethod: 'max' | 'karvonen';
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
@@ -64,6 +66,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoStart: true,
   autoPauseSeconds: 10,
   jerseyColor: '#ff7a1a',
+  hrZoneMethod: 'max',
 };
 
 const KEY = 'appSettings';
@@ -111,3 +114,6 @@ export function resistanceFromSettings(s: AppSettings): ResistanceSettings {
     cwKgPerM: 0.5 * s.airDensity * s.cda,
   };
 }
+
+/** Perfil de pulso para calcular zonas. */
+export const hrProfileFromSettings = (s: AppSettings) => ({ maxHr: s.maxHr, restHr: s.restHr, method: s.hrZoneMethod });
