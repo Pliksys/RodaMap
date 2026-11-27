@@ -3,7 +3,7 @@
     "name": "MapRide",
     "slug": "mapride",
     "scheme": "mapride",
-    "version": "0.2.5",
+    "version": "0.2.6",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",

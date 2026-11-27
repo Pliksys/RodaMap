@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.6 — 2026-11-27
+
 - **Retirada la prueba 3D** de la app (fue bien: 60 fps estables); el 3D se retomará más
   adelante con otra prueba. La app vuelve a pesar unos 10 MB menos.
 - **Nuevos recuadros al rodar**: cada dato en su propio recuadro, con la etiqueta arriba y
