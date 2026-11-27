@@ -17,7 +17,9 @@ import type { MapCamera, RideMapHandle, RideMapProps } from '../types';
 
 /** Modelo digital de elevación gratuito (AWS Terrain Tiles, formato Terrarium). */
 const DEM_TILES = ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'];
-const EMPTY_LINE: Feature<LineString> = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } };
+// Vacío = colección sin elementos. Una LineString sin coordenadas no es GeoJSON
+// válido y MapLibre Native puede cerrar la app al recibirla.
+const EMPTY_LINES: FeatureCollection<LineString> = { type: 'FeatureCollection', features: [] };
 const EMPTY_POINTS: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
 
 /**
@@ -33,7 +35,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
   const { mapStyle, maptilerKey, mapHillshade, mapGradeColors } = useSettings((s) => s.settings);
   const style = useMemo(() => resolveMapStyle(mapStyle, maptilerKey), [mapStyle, maptilerKey]);
   const padding = useMemo(() => ({ top: focusOffsetTop, left: 0, right: 0, bottom: 0 }), [focusOffsetTop]);
-  const [done, setDone] = useState<Feature<LineString>>(EMPTY_LINE);
+  const [done, setDone] = useState<FeatureCollection<LineString>>(EMPTY_LINES);
   const [ghost, setGhost] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
 
   useImperativeHandle(
@@ -51,7 +53,11 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
         });
       },
       setProgress(coords) {
-        setDone(coords.length >= 2 ? { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } } : EMPTY_LINE);
+        setDone(
+          coords.length >= 2
+            ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }] }
+            : EMPTY_LINES,
+        );
       },
       setGhost(pos) {
         setGhost(
@@ -118,13 +124,9 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           <Layer
             id="hillshade"
             type="hillshade"
-            paint={{
-              'hillshade-exaggeration': 0.45,
-              'hillshade-shadow-color': 'rgba(10, 6, 30, 0.75)',
-              'hillshade-highlight-color': 'rgba(255, 240, 220, 0.25)',
-              'hillshade-accent-color': 'rgba(10, 6, 30, 0.4)',
-              'hillshade-illumination-anchor': 'map',
-            }}
+            // Sólo propiedades numéricas/enumeradas: en MapLibre iOS las sombras y luces
+            // del relieve son listas de colores y un color suelto cierra la app.
+            paint={{ 'hillshade-exaggeration': 0.4, 'hillshade-illumination-anchor': 'map' }}
           />
         </RasterDEMSource>
       )}
