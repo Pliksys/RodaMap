@@ -10,6 +10,13 @@ import {
   SimulatedHeartRate,
   SimulatedTrainer,
   smoothBearing,
+  StaleCadenceFilter,
+  approach,
+  dynamicCameraTarget,
+  ghostDistanceAt,
+  positionAt,
+  routeSlice,
+  type GhostTrack,
   totalDurationS,
   WorkoutEngine,
   type ProcessedRoute,
@@ -29,6 +36,8 @@ const TICK_MS = 100;
 const UI_EVERY_N_TICKS = 2;
 /** Constante de tiempo del suavizado de rumbo de la cámara (s). */
 const BEARING_TAU_S = 1.2;
+/** Suavizado del zoom y la inclinación de la cámara dinámica (s). */
+const CAMERA_TAU_S = 2.5;
 
 export type TrainerControlMode = 'simulation' | 'erg';
 
@@ -92,6 +101,8 @@ export function useRideSession(
   workoutDef: Workout | null = null,
   /** Circuito: la ruta se repite (siempre con entreno). */
   loop = false,
+  /** Fantasma: actividad anterior contra la que se compite. */
+  ghost: GhostTrack | null = null,
 ): RideSessionControls {
   const engine = useMemo(
     () =>
@@ -146,8 +157,10 @@ export function useRideSession(
   }));
 
   // Valores que lee el bucle sin re-crearlo.
-  const live = useRef({ mode, ergTargetW, settings });
-  live.current = { mode, ergTargetW, settings };
+  const live = useRef({ mode, ergTargetW, settings, ghost });
+  live.current = { mode, ergTargetW, settings, ghost };
+  const camRef = useRef({ zoom: settings.cameraZoom, pitch: settings.cameraPitch });
+  const progressRef = useRef({ pos: -1, lap: 0 });
   const bearingRef = useRef(engine.snapshot().route.bearingDeg);
   const controllerRef = useRef<{ device: TrainerDevice; ctrl: ResistanceController } | null>(null);
 
@@ -160,12 +173,14 @@ export function useRideSession(
     let last = Date.now();
     let n = 0;
     const smooth = new RollingAverage(3000);
+    // Cadencia "congelada" del rodillo al dejar de pedalear (p. ej. D500).
+    const stale = new StaleCadenceFilter();
 
     const id = setInterval(() => {
       const now = Date.now();
       const dt = Math.min(0.5, (now - last) / 1000); // evita saltos si el JS se bloquea
       last = now;
-      const { mode: m, ergTargetW: erg, settings: st } = live.current;
+      const { mode: m, ergTargetW: erg, settings: st, ghost: gh } = live.current;
       const status = engine.getStatus();
       const riding = status === 'riding';
 
@@ -183,7 +198,8 @@ export function useRideSession(
         powerW = null;
         cadenceRpm = null;
       } else if (device) {
-        const r = sensorHub.readings(now);
+        const raw = sensorHub.readings(now);
+        const r = stale.push(now, raw.powerW, raw.cadenceRpm);
         powerW = r.powerW;
         cadenceRpm = r.cadenceRpm;
       } else {
@@ -246,18 +262,40 @@ export function useRideSession(
         st.smoothPower && snap.powerW != null ? Math.round(smooth.push(snap.powerW, now)) : snap.powerW;
 
       bearingRef.current = smoothBearing(bearingRef.current, snap.route.bearingDeg, dt, BEARING_TAU_S);
+      // Cámara dinámica: más cerca e inclinada en las subidas, más lejos a alta velocidad.
+      const target = st.dynamicCamera
+        ? dynamicCameraTarget({ baseZoom: st.cameraZoom, basePitch: st.cameraPitch, grade: snap.route.grade, speedMs: snap.speedMs })
+        : { zoom: st.cameraZoom, pitch: st.cameraPitch };
+      camRef.current = {
+        zoom: approach(camRef.current.zoom, target.zoom, dt, CAMERA_TAU_S),
+        pitch: approach(camRef.current.pitch, target.pitch, dt, CAMERA_TAU_S),
+      };
       mapRef.current?.setCamera(
         {
           center: { lat: snap.route.lat, lon: snap.route.lon },
           bearing: bearingRef.current,
-          zoom: st.cameraZoom,
-          pitch: st.cameraPitch,
+          zoom: camRef.current.zoom,
+          pitch: camRef.current.pitch,
         },
         TICK_MS,
       );
 
+      // Lo recorrido (en la vuelta actual) se pinta atenuado; se actualiza cada 15 m.
+      const pr = progressRef.current;
+      if (Math.abs(snap.positionM - pr.pos) >= 15 || snap.lap !== pr.lap) {
+        progressRef.current = { pos: snap.positionM, lap: snap.lap };
+        mapRef.current?.setProgress(snap.positionM > 1 ? routeSlice(route, 0, snap.positionM) : []);
+      }
+
       n += 1;
       if (n % UI_EVERY_N_TICKS === 0 || snap.status !== status) {
+        // El fantasma es de una pasada completa: no se muestra en modo circuito.
+        if (gh && st.ghostEnabled && snap.status !== 'ready' && !engine.isLoop()) {
+          const gd = Math.min(ghostDistanceAt(gh, snap.elapsedS), route.totalDistanceM);
+          mapRef.current?.setGhost(positionAt(route, gd));
+        } else {
+          mapRef.current?.setGhost(null);
+        }
         setSnapshot({ ...snap, powerW: shownPower });
         if (ws) setWorkoutState(ws);
         setTrainerStatus({
@@ -274,7 +312,7 @@ export function useRideSession(
       }
     }, TICK_MS);
     return () => clearInterval(id);
-  }, [engine, simTrainer, simHr, mapRef, useSimulator, wk]);
+  }, [engine, simTrainer, simHr, mapRef, useSimulator, wk, route]);
 
   // Al salir, el rodillo vuelve a llano.
   useEffect(

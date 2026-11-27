@@ -10,9 +10,12 @@ import { resolveMapStyle } from '../styles';
 export function RoutePreviewMap({
   route,
   bbox,
+  plannedRoute,
 }: {
   route: LineString;
   bbox: [number, number, number, number];
+  /** Ruta completa de fondo (p. ej. en una actividad que no llegó al final). */
+  plannedRoute?: LineString | null;
 }) {
   const { mapStyle, maptilerKey } = useSettings((s) => s.settings);
   const style = useMemo(() => resolveMapStyle(mapStyle, maptilerKey), [mapStyle, maptilerKey]);
@@ -39,6 +42,16 @@ export function RoutePreviewMap({
         <Camera
           initialViewState={{ bounds: bbox, padding: { top: 40, bottom: 40, left: 40, right: 40 } }}
         />
+        {plannedRoute && (
+          <GeoJSONSource id="preview-planned" data={{ type: 'Feature', properties: {}, geometry: plannedRoute }}>
+            <Layer
+              id="preview-planned-line"
+              type="line"
+              layout={{ 'line-join': 'round', 'line-cap': 'round' }}
+              paint={{ 'line-color': '#ffffff', 'line-width': 3, 'line-opacity': 0.45, 'line-dasharray': [1.5, 1.5] }}
+            />
+          </GeoJSONSource>
+        )}
         <GeoJSONSource id="preview-route" data={feature}>
           <Layer
             id="preview-casing"

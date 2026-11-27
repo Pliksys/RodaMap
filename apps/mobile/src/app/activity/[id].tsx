@@ -1,6 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
   formatDistance,
@@ -14,9 +14,13 @@ import {
   timeInZones,
   trainingStressScore,
   workKj,
+  routeToLineString,
   type RideSample,
 } from '@mapride/core';
 import { ZoneBars } from '../../components/ZoneBars';
+import { RoutePreviewMap } from '../../map/maplibre/RoutePreviewMap';
+import { getRoute } from '../../db/routes';
+import { activityTrack } from '../../features/activity/track';
 import { shareActivityFit } from '../../services/export-fit';
 import { hrProfileFromSettings, useSettings } from '../../state/settings';
 import { Button } from '../../components/Button';
@@ -33,9 +37,20 @@ export default function ActivityScreen() {
   const ftpW = settings.ftpW;
   const [exporting, setExporting] = useState(false);
 
+  const [planned, setPlanned] = useState<{ type: 'LineString'; coordinates: [number, number][] } | null>(null);
+
   useEffect(() => {
     getActivity(db, id).then(setA);
   }, [db, id]);
+  // Ruta completa de fondo si la actividad no llegó al final.
+  useEffect(() => {
+    if (!a?.routeId) return;
+    void getRoute(db, a.routeId).then((r) => {
+      if (r && a.distanceM < r.data.totalDistanceM * 0.98) setPlanned(routeToLineString(r.data));
+    });
+  }, [db, a?.routeId, a?.distanceM]);
+  // Sin ruta (entreno sin mapa) las posiciones son virtuales: no hay mapa.
+  const track = useMemo(() => (a?.routeId ? activityTrack(a.samples) : null), [a]);
 
   if (!a) return null;
   const power = a.samples.map((x) => x.powerW);
@@ -81,6 +96,11 @@ export default function ActivityScreen() {
       <Stack.Screen options={{ title: a.routeName }} />
       <Text style={styles.title}>{a.routeName}</Text>
       <Text style={styles.dim}>{new Date(a.startedAt).toLocaleString('es-ES')}</Text>
+      {track && (
+        <View style={styles.map}>
+          <RoutePreviewMap route={track.line} bbox={track.bbox} plannedRoute={planned} />
+        </View>
+      )}
       <View style={styles.grid}>
         <Stat label="Tiempo" value={formatDuration(a.elapsedS)} />
         <Stat label="Distancia" value={formatDistance(a.distanceM)} />
@@ -124,6 +144,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 
 const styles = StyleSheet.create({
   container: { padding: 20, gap: 14 },
+  map: { height: 260 },
   title: { color: colors.text, fontSize: 24, fontWeight: '800' },
   dim: { color: colors.textDim },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },

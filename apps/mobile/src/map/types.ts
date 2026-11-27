@@ -1,4 +1,4 @@
-import type { LineString } from 'geojson';
+import type { ProcessedRoute } from '@mapride/core';
 
 /**
  * Contrato de la capa de mapa. La pantalla de pedaleo sólo habla con esta
@@ -22,10 +22,14 @@ export interface MapCapabilities {
 export interface RideMapHandle {
   /** Mueve la cámara con animación lineal de `durationMs`. */
   setCamera(camera: MapCamera, durationMs: number): void;
+  /** Parte ya recorrida de la ruta ([lon, lat]), que se pinta atenuada. */
+  setProgress(coords: [number, number][]): void;
+  /** Posición del fantasma (null para ocultarlo). */
+  setGhost(pos: { lat: number; lon: number } | null): void;
 }
 
 export interface RideMapProps {
-  route: LineString;
+  route: ProcessedRoute;
   initialCamera: MapCamera;
   /** Margen superior (px) para colocar al ciclista en el tercio inferior. */
   focusOffsetTop: number;

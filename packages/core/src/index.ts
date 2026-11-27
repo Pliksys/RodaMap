@@ -32,3 +32,8 @@ export * from './stats/records';
 export * from './plans/plans';
 export * from './stats/zones';
 export * from './awards/awards';
+export * from './route/climbs';
+export * from './route/map-features';
+export * from './ride/ghost';
+export * from './ride/camera';
+export * from './devices/stale-cadence';

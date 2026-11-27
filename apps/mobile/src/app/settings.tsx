@@ -71,6 +71,20 @@ export default function SettingsScreen() {
             <MaptilerKeyField value={settings.maptilerKey} onChange={(v) => set({ maptilerKey: v })} />
             <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
             <NumberField label="Inclinación de cámara" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
+            <Toggle label="Relieve sombreado" value={settings.mapHillshade} onChange={(v) => set({ mapHillshade: v })} />
+            <Toggle label="Ruta coloreada por pendiente" value={settings.mapGradeColors} onChange={(v) => set({ mapGradeColors: v })} />
+            <Toggle
+              label="Cámara dinámica"
+              hint="Se acerca e inclina en las subidas y se aleja cuando vas rápido."
+              value={settings.dynamicCamera}
+              onChange={(v) => set({ dynamicCamera: v })}
+            />
+            <Toggle
+              label="Fantasma (tu mejor vez)"
+              hint="En las rutas que ya has completado, compites contra tu actividad más rápida."
+              value={settings.ghostEnabled}
+              onChange={(v) => set({ ghostEnabled: v })}
+            />
           </Section>
           <Section title="Rodillo">
             <NumberField label="Dificultad (simulación)" unit="%" k="trainerDifficultyPct" min={0} max={100} integer set={set} s={settings}
@@ -116,6 +130,18 @@ export default function SettingsScreen() {
         </View>
       </View>
     </ScrollView>
+  );
+}
+
+function Toggle({ label, hint, value, onChange }: { label: string; hint?: string; value: boolean; onChange(v: boolean): void }) {
+  return (
+    <View>
+      <View style={styles.row}>
+        <Text style={styles.label}>{label}</Text>
+        <Switch value={value} onValueChange={onChange} trackColor={{ true: colors.accent }} />
+      </View>
+      {hint ? <Text style={styles.toggleHint}>{hint}</Text> : null}
+    </View>
   );
 }
 
@@ -307,6 +333,7 @@ const styles = StyleSheet.create({
   hint: { color: colors.textDim, fontSize: 12 },
   error: { color: colors.danger, fontSize: 12, textAlign: 'right' },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 2 },
+  toggleHint: { color: colors.textDim, fontSize: 12, marginTop: -2 },
   swatches: { flexDirection: 'row', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-end', flexShrink: 1 },
   swatch: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
   swatchActive: { borderColor: '#fff' },
