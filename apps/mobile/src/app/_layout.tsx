@@ -1,8 +1,10 @@
 import { Stack, ThemeProvider, DarkTheme } from 'expo-router';
 import { SQLiteProvider } from 'expo-sqlite';
 import { StatusBar } from 'expo-status-bar';
-import { Suspense, useEffect } from 'react';
-import { ActivityIndicator, Alert, Share, View } from 'react-native';
+import * as SplashScreen from 'expo-splash-screen';
+import { Suspense, useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Share, StyleSheet } from 'react-native';
+import { LoadingScreen } from '../brand/LoadingScreen';
 import { formatError, installGlobalErrorHandler, takeLastError } from '../diagnostics/errors';
 import { ErrorScreen } from '../diagnostics/ErrorScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -14,11 +16,38 @@ const theme = {
   colors: { ...DarkTheme.colors, background: colors.bg, card: colors.surface, primary: colors.accent },
 };
 
-function Loading() {
+// El splash nativo (logo sobre fondo violeta) se mantiene hasta que se dibuja
+// la pantalla de carga, que es su continuación con las letras y "Cargando".
+void SplashScreen.preventAutoHideAsync().catch(() => {});
+SplashScreen.setOptions({ fade: true, duration: 250 });
+
+/** Tiempo mínimo que se ve la pantalla de carga (que no sea sólo un parpadeo). */
+const MIN_LOADING_MS = 1400;
+
+/** Avisa cuando la base de datos ya está lista (se monta dentro del SQLiteProvider). */
+function Ready({ onReady }: { onReady(): void }) {
+  useEffect(onReady, [onReady]);
+  return null;
+}
+
+/** Pantalla de carga por encima de todo; se desvanece al terminar. */
+function LoadingOverlay({ ready }: { ready: boolean }) {
+  const opacity = useRef(new Animated.Value(1)).current;
+  const [start] = useState(() => Date.now());
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!ready) return;
+    const t = setTimeout(
+      () => Animated.timing(opacity, { toValue: 0, duration: 350, useNativeDriver: true }).start(() => setGone(true)),
+      Math.max(0, MIN_LOADING_MS - (Date.now() - start)),
+    );
+    return () => clearTimeout(t);
+  }, [ready, opacity, start]);
+  if (gone) return null;
   return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.bg }}>
-      <ActivityIndicator color={colors.accent} size="large" />
-    </View>
+    <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents={ready ? 'none' : 'auto'}>
+      <LoadingScreen onShown={() => SplashScreen.hide()} />
+    </Animated.View>
   );
 }
 
@@ -30,6 +59,8 @@ export const ErrorBoundary = ErrorScreen;
 
 export default function RootLayout() {
   const insets = useSafeAreaInsets();
+  const [dbReady, setDbReady] = useState(false);
+  const markReady = useRef(() => setDbReady(true)).current;
 
   // Si la última vez se cerró por un error, mostrarlo y permitir compartirlo.
   useEffect(() => {
@@ -44,8 +75,9 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="light" />
-      <Suspense fallback={<Loading />}>
+      <Suspense fallback={null}>
         <SQLiteProvider databaseName={DATABASE_NAME} onInit={initDatabase} useSuspense>
+          <Ready onReady={markReady} />
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: colors.surface },
@@ -75,9 +107,12 @@ export default function RootLayout() {
             <Stack.Screen name="route/round-trip" options={{ title: 'Ruta desde mi ubicación' }} />
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
+            <Stack.Screen name="logros" options={{ title: 'Logros y trofeos' }} />
+            <Stack.Screen name="personalizacion" options={{ title: 'Personalización' }} />
           </Stack>
         </SQLiteProvider>
       </Suspense>
+      <LoadingOverlay ready={dbReady} />
     </ThemeProvider>
   );
 }

@@ -14,3 +14,14 @@ implementen, se mueven al roadmap de `ARQUITECTURA.md` o se tachan aquí.
   - Animación de pedaleo cuya velocidad siga la cadencia real (sprite o Lottie).
   - Color del maillot configurable en Ajustes.
   Afecta a `apps/mobile/src/components/RiderMarker.tsx`; en 3D (fase 6) sería un modelo.
+
+## Fase 4 (Garmin) — en pausa hasta que la infraestructura esté lista
+
+Decisiones tomadas:
+
+- **Dónde**: clúster k8s propio (3 mini PC con Ubuntu Server) y un Synology.
+- **Acceso desde fuera**: Tailscale con el **operador de Tailscale** (el servicio
+  aparece en la tailnet con nombre propio y HTTPS).
+- **Disco** para la sesión de Garmin: StorageClass del Synology (NFS/iSCSI).
+- **Garmin**: cuenta sin verificación en dos pasos (soportar MFA igualmente).
+- Pendiente de confirmar al retomar: si Argo CD ya está instalado.

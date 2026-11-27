@@ -11,6 +11,7 @@ import {
   estimateFtp,
   formatDistance,
   newRecords,
+  newUnlocks,
   powerBests,
   RECORD_LABEL,
   routeStateAt,
@@ -20,6 +21,7 @@ import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
 import { CyclistMarker } from '../../components/CyclistMarker';
 import { listActivities, saveActivity } from '../../db/activities';
+import { computeAwards, useAwards } from '../awards/useAwards';
 import type { RouteRecord } from '../../db/routes';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
@@ -125,6 +127,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
     try {
       // Récords previos (para avisar si se baten en esta sesión).
       const previous = allTimeRecords(await listActivities(db));
+      const awardsBefore = await computeAwards(db);
       const bests = powerBests(session.engine.getSamples().map((x) => x.powerW));
       await saveActivity(
         db,
@@ -142,11 +145,16 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       );
       router.replace({ pathname: '/activity/[id]', params: { id } });
       const beaten = newRecords(bests, previous).filter((r) => r.previous != null);
-      if (beaten.length > 0) {
-        Alert.alert(
-          '¡Nuevo récord! 🏆',
-          beaten.map((r) => `${RECORD_LABEL[r.window]}: ${r.watts} W (antes ${r.previous} W)`).join('\n'),
-        );
+      const unlocked = newUnlocks(awardsBefore, await useAwards.getState().refresh(db));
+      const lines = [
+        ...beaten.map((r) => `⚡ ${RECORD_LABEL[r.window]}: ${r.watts} W (antes ${r.previous} W)`),
+        ...unlocked.map((u) => `🏅 ${u.title}`),
+      ];
+      if (lines.length > 0) {
+        Alert.alert(beaten.length > 0 ? '¡Nuevo récord! 🏆' : '¡Nuevo logro! 🏅', lines.join('\n'), [
+          { text: 'Cerrar', style: 'cancel' },
+          ...(unlocked.length > 0 ? [{ text: 'Ver logros', onPress: () => router.push('/logros') }] : []),
+        ]);
       }
     } catch (e) {
       setSaving(false);

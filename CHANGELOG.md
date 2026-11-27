@@ -18,6 +18,17 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Logo y letras de MapRide**: una ruta que dibuja una "M" con dos puertos y el ciclista
+  en la cima. Nuevo icono de la app.
+- **Pantalla de carga** al abrir: logo, "MapRide" debajo y *Cargando…*.
+- **Menú** desde el avatar de la barra lateral: Perfil, Personalización, Logros, Trofeos,
+  Actividades, Dispositivos y Ajustes (iniciar sesión llegará con el servidor).
+- **Avatar personalizable**: piel, casco, gafas, lentes, barba, fondo y maillot (el mismo
+  que lleva el ciclista en el mapa).
+- **Logros** con niveles bronce/plata/oro/platino (kilómetros, desnivel, salidas, horas,
+  entrenos y semanas seguidas) y **trofeos** (centenario, 1000 m en una salida, sprinter,
+  test de FTP, madrugador, puertos míticos, circuitos…). Aviso al conseguirlos al guardar.
+
 ## 0.2.1 — 2026-11-27
 
 - **Zonas de potencia y pulso** en Perfil: 7 zonas de Coggan a partir del FTP y 5 de

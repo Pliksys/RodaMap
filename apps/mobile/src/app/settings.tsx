@@ -95,18 +95,6 @@ export default function SettingsScreen() {
             </View>
             <NumberField label="Pausa automática tras" unit="s" k="autoPauseSeconds" min={0} max={120} integer set={set} s={settings}
               hint="Segundos sin potencia (0 = desactivada). También se pausa si la velocidad llega a 0. Se reanuda al pedalear. Sólo con rodillo real." />
-            <View style={styles.row}>
-              <Text style={styles.label}>Color del maillot</Text>
-              <View style={styles.swatches}>
-                {['#ff7a1a', '#ffd23f', '#ef4444', '#3b82f6', '#22c55e', '#8b5cf6', '#ec4899', '#f4f2ff'].map((c) => (
-                  <Pressable
-                    key={c}
-                    onPress={() => set({ jerseyColor: c })}
-                    style={[styles.swatch, { backgroundColor: c }, settings.jerseyColor === c && styles.swatchActive]}
-                  />
-                ))}
-              </View>
-            </View>
           </Section>
           <Section title="Simulador (sin rodillo)">
             <NumberField label="Potencia inicial" unit="W" k="simDefaultPowerW" min={0} max={1000} integer set={set} s={settings} />
@@ -114,7 +102,16 @@ export default function SettingsScreen() {
           <Button
             title="Restaurar valores por defecto"
             variant="secondary"
-            onPress={() => set({ ...DEFAULT_SETTINGS, maptilerKey: settings.maptilerKey })}
+            onPress={() =>
+              set({
+                ...DEFAULT_SETTINGS,
+                maptilerKey: settings.maptilerKey,
+                riderName: settings.riderName,
+                avatar: settings.avatar,
+                jerseyColor: settings.jerseyColor,
+                awardsSeenAt: settings.awardsSeenAt,
+              })
+            }
           />
         </View>
       </View>

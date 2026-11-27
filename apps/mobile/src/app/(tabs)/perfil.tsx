@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { formatDistance, formatDuration } from '@mapride/core';
 import { Button } from '../../components/Button';
 import { DeviceChips } from '../../components/DeviceChips';
-import { Icon } from '../../components/Icon';
+import { Avatar } from '../../components/Avatar';
 import { listActivities, type ActivitySummary } from '../../db/activities';
 import { FormCard } from '../../features/home/FormCard';
 import { RecordsCard } from '../../features/home/RecordsCard';
@@ -43,9 +43,9 @@ export default function ProfileTab() {
         <View style={styles.column}>
           <View style={styles.card}>
             <View style={styles.rider}>
-              <View style={styles.avatar}>
-                <Icon name="user" size={30} color={colors.accent} />
-              </View>
+              <Pressable onPress={() => router.push('/personalizacion')}>
+                <Avatar config={s.avatar} jersey={s.jerseyColor} size={64} />
+              </Pressable>
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{s.riderName || 'Ciclista'}</Text>
                 <Text style={styles.dim}>
@@ -59,7 +59,10 @@ export default function ProfileTab() {
               <Stat label="Pulso máx." value={`${s.maxHr}`} />
               <Stat label="CdA" value={String(s.cda).replace('.', ',')} />
             </View>
-            <Button title="Editar perfil y ajustes" variant="secondary" onPress={() => router.push('/settings')} />
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <Button title="Ajustes" variant="secondary" onPress={() => router.push('/settings')} style={{ flex: 1 }} />
+              <Button title="Logros y trofeos" variant="secondary" onPress={() => router.push('/logros')} style={{ flex: 1 }} />
+            </View>
           </View>
 
           <ZonesCard ftpW={s.ftpW} hr={hrProfileFromSettings(s)} onMethod={(m) => void updateSettings(db, { hrZoneMethod: m })} />
