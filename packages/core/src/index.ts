@@ -36,3 +36,4 @@ export * from './route/climbs';
 export * from './route/map-features';
 export * from './ride/ghost';
 export * from './ride/camera';
+export * from './devices/stale-cadence';

@@ -10,6 +10,7 @@ import {
   SimulatedHeartRate,
   SimulatedTrainer,
   smoothBearing,
+  StaleCadenceFilter,
   approach,
   dynamicCameraTarget,
   ghostDistanceAt,
@@ -172,6 +173,8 @@ export function useRideSession(
     let last = Date.now();
     let n = 0;
     const smooth = new RollingAverage(3000);
+    // Cadencia "congelada" del rodillo al dejar de pedalear (p. ej. D500).
+    const stale = new StaleCadenceFilter();
 
     const id = setInterval(() => {
       const now = Date.now();
@@ -195,7 +198,8 @@ export function useRideSession(
         powerW = null;
         cadenceRpm = null;
       } else if (device) {
-        const r = sensorHub.readings(now);
+        const raw = sensorHub.readings(now);
+        const r = stale.push(now, raw.powerW, raw.cadenceRpm);
         powerW = r.powerW;
         cadenceRpm = r.cadenceRpm;
       } else {

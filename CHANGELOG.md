@@ -28,6 +28,11 @@ Cada PR añade sus cambios en "Sin publicar".
 - **Fantasma**: en rutas que ya completaste compites contra tu vez más rápida (punto
   violeta en el mapa y diferencia en segundos y metros).
 - Todo se puede desactivar en Ajustes → Mapa.
+- **Mapa del recorrido** en el resumen de cada actividad: lo que hiciste de verdad (de la
+  salida a donde paraste) y, si no llegaste al final, la ruta completa punteada de fondo.
+- **Al dejar de pedalear la potencia cae a 0 enseguida**: el D500 seguía mandando la
+  última cadencia (98 rpm durante 50 s en la prueba) y una potencia que bajaba poco a
+  poco; ahora se detecta y la pausa automática llega unos 40 s antes.
 
 ## 0.2.2 — 2026-11-27
 
