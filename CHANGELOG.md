@@ -18,6 +18,9 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Arreglado**: la app se cerraba al entrar a rodar en 0.2.3. La capa de "lo ya
+  recorrido" empezaba con una línea sin puntos, que MapLibre en iOS no admite.
+
 ## 0.2.3 — 2026-11-27
 
 - **Relieve sombreado** sobre el satélite: montañas y valles se leen mucho mejor.
