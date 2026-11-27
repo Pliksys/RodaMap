@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.1 — 2026-11-27
+
 - **Zonas de potencia y pulso** en Perfil: 7 zonas de Coggan a partir del FTP y 5 de
   pulso, por % de FC máxima o Karvonen (reserva cardiaca).
 - **Rodando**, los datos de potencia y pulso muestran la zona en la que estás
