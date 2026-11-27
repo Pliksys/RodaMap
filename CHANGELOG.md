@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.4 — 2026-11-27
+
 - **Arreglado**: la app se cerraba al entrar a rodar en 0.2.3. El relieve sombreado
   pasaba un color suelto donde MapLibre en iOS espera una lista de colores (visto en el
   informe de fallo). De paso, la capa de "lo ya recorrido" ya no empieza con una línea
