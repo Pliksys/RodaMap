@@ -122,11 +122,6 @@ export default function RouteDetailScreen() {
           </>
         )}
         <Button title="Dispositivos" variant="secondary" onPress={() => router.push('/devices')} />
-        <Button
-          title="🧪 Prueba 3D (beta)"
-          variant="ghost"
-          onPress={() => router.push({ pathname: '/scene3d/[id]', params: { id: route.id } })}
-        />
 
         {route.sourceNote ? <Text style={styles.source}>{route.sourceNote}</Text> : null}
         {route.origin === 'imported' && <Button title="Borrar ruta" variant="secondary" onPress={onDelete} />}

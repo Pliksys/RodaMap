@@ -18,7 +18,7 @@ export const TrainerPanel = memo(function TrainerPanel({ status, difficultyPct, 
   return (
     <View style={styles.panel}>
       <Text style={styles.title} numberOfLines={1}>
-        {status.source === 'waiting' ? 'SIN CONEXIÓN' : (status.name ?? 'RODILLO')}
+        {status.source === 'waiting' ? 'RODILLO · SIN CONEXIÓN' : `RODILLO · ${(status.name ?? '').toUpperCase()}`}
       </Text>
       <View style={styles.segment}>
         <Seg label="Pend." active={!erg} disabled={!status.canSimulate} onPress={() => onMode('simulation')} />
@@ -62,8 +62,8 @@ function Step({ label, onPress }: { label: string; onPress(): void }) {
 }
 
 const styles = StyleSheet.create({
-  panel: { backgroundColor: colors.overlay, borderRadius: 14, padding: 8, alignItems: 'center', gap: 6, width: 104 },
-  title: { color: colors.textDim, fontSize: 10, fontWeight: '700', letterSpacing: 0.5, alignSelf: 'stretch', textAlign: 'center' },
+  panel: { backgroundColor: colors.overlay, borderRadius: 14, padding: 10, alignItems: 'center', gap: 7, width: 132 },
+  title: { color: colors.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 0.8, alignSelf: 'stretch' },
   segment: { flexDirection: 'row', backgroundColor: colors.surfaceAlt, borderRadius: 8, padding: 2, alignSelf: 'stretch' },
   seg: { flex: 1, paddingVertical: 6, borderRadius: 6, alignItems: 'center' },
   segActive: { backgroundColor: colors.accent },

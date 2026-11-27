@@ -6,7 +6,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const out = join(here, '../../apps/mobile/assets/scene3d');
+// Prueba archivada: se compila a dist/ (ya no se incluye en la app).
+const out = join(here, 'dist');
 mkdirSync(out, { recursive: true });
 
 const result = await build({
