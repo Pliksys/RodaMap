@@ -18,6 +18,15 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Retirada la prueba 3D** de la app (fue bien: 60 fps estables); el 3D se retomará más
+  adelante con otra prueba. La app vuelve a pesar unos 10 MB menos.
+- **Nuevos recuadros al rodar**: cada dato en su propio recuadro, con la etiqueta arriba y
+  el número grande; panel del rodillo con su nombre; barra inferior con el perfil donde lo
+  recorrido se atenúa y el fantasma aparece como punto violeta.
+- **Gráfica del entreno al rodar**: más grande, con una **flecha** que marca por dónde vas
+  y tu **potencia real dibujada encima** del bloque (si el bloque es de 200 W y subes a
+  230 W, se ve). Antes la línea no se actualizaba.
+
 ## 0.2.5 — 2026-11-27
 
 - **Prueba 3D (beta)** en la ficha de cada ruta: la ruta con su relieve real en 3D

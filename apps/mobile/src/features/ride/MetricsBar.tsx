@@ -21,7 +21,7 @@ export const MetricsBar = memo(function MetricsBar({ s, compact, ftpW, hr }: Pro
   const powerBadge = pz ? { text: compact ? `Z${pz.index}` : `Z${pz.index} · ${pz.name}`, color: pz.color } : null;
   const hrBadge = hz ? { text: compact ? `Z${hz.index}` : `Z${hz.index} · ${hz.name}`, color: hz.color } : null;
   return (
-    <View style={styles.bar}>
+    <View style={[styles.bar, compact && { gap: 5 }]}>
       <MetricTile compact={compact} label="Potencia" value={s.powerW != null ? String(s.powerW) : dash} unit="W" color={colors.power} large badge={powerBadge} />
       <MetricTile compact={compact} label="Velocidad" value={msToKmh(s.speedMs).toFixed(1).replace('.', ',')} unit="km/h" large />
       <MetricTile compact={compact} label="Cadencia" value={s.cadenceRpm != null ? String(s.cadenceRpm) : dash} unit="rpm" />
@@ -35,11 +35,5 @@ export const MetricsBar = memo(function MetricsBar({ s, compact, ftpW, hr }: Pro
 });
 
 const styles = StyleSheet.create({
-  bar: {
-    flexDirection: 'row',
-    backgroundColor: colors.overlay,
-    borderRadius: 14,
-    paddingVertical: 4,
-    paddingHorizontal: 4,
-  },
+  bar: { flexDirection: 'row', gap: 8 },
 });

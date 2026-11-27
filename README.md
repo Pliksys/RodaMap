@@ -18,7 +18,7 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 3 | Navegación nueva, entrenos estructurados, sesión automática, .fit, planes (6 partes) | ✅ (6 partes) |
 | 4 | Sincronización con Garmin Connect (backend FastAPI) | ⏳ |
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
-| 6 | 3D (prueba con Three.js en marcha) e integración con Strava | 🧪 |
+| 6 | 3D (prueba con Three.js hecha y retirada; más adelante, prueba con Unity) e integración con Strava | ⏳ |
 
 ### Fase 3 — parte 6: planes, forma y récords
 
@@ -131,9 +131,7 @@ packages/core/      Lógica pura TS (sin React Native), con tests
   src/ride/         RideEngine: tiempo, distancia, desnivel, medias, grabación 1 Hz
   src/devices/      Contratos de dispositivos, simuladores y protocolos BLE (FTMS, CPS, HRS)
   src/control/      Control de resistencia del rodillo (frecuencia, dificultad, ERG)
-packages/scene3d/   Escena 3D (Three.js) que corre en una vista web de la app: relieve real
-                    (teselas Terrarium), carretera, vegetación, ciclista con pedaleo.
-                    `pnpm --filter @mapride/scene3d build` genera apps/mobile/assets/scene3d/
+packages/scene3d/   Prueba 3D archivada (Three.js); no se incluye en la app
 tools/              build-routes.ts: genera rutas precargadas (BRouter + OSM + SRTM)
                     y circuitos desde las vías highway=raceway de OSM + DEM Terrarium
 docs/               Arquitectura e instalación
@@ -152,23 +150,11 @@ pnpm typecheck     # core, tools y app
 App: ver [`docs/INSTALACION.md`](docs/INSTALACION.md) (Expo Go no sirve; hace falta
 un *development build* o el APK).
 
-### Prueba 3D
+### Prueba 3D (archivada)
 
-En la ficha de una ruta, **🧪 Prueba 3D (beta)** abre la escena 3D con el relieve real
-de la ruta, un recorrido automático (potencia y velocidad ×1–×8 ajustables), tres
-cámaras y un contador de fps con tres niveles de calidad. Sirve para medir si el móvil
-la mueve con soltura antes de llevarla a la pantalla de rodar.
-
-La escena vive en `packages/scene3d` y se compila a un único HTML:
-
-```bash
-pnpm --filter @mapride/scene3d build      # → apps/mobile/assets/scene3d/
-# probarla en un navegador con el Alpe d'Huez (otra ruta, calidad y punto de salida opcionales):
-npx tsx packages/scene3d/dev-harness.ts apps/mobile/assets/scene3d alpe-dhuez media 7400
-```
-
-El `scene.html` generado se guarda en el repositorio: si cambias `packages/scene3d/src`,
-vuelve a compilar antes de hacer el commit.
+En la 0.2.5 hubo una prueba 3D con Three.js (relieve real, vegetación, ciclista animado;
+60 fps estables en un iPhone 15 Pro). Se retiró de la app para centrarnos en el mapa; el
+código queda en `packages/scene3d` como referencia para una futura prueba con Unity.
 
 ### Rutas precargadas
 

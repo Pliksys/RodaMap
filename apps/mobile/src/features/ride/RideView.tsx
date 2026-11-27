@@ -274,6 +274,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
               height={Math.max(120, height - edge.top - panelTop - edge.bottom - 30)}
               elapsedS={workoutPos}
               actualW={session.workoutActualW}
+              version={Math.floor(workoutPos)}
               intensity={session.workout?.intensity ?? 1}
             />
           )}
@@ -376,9 +377,10 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
               <WorkoutChart
                 steps={workout.steps}
                 ftpW={settings.ftpW}
-                height={compact ? 34 : 52}
+                height={compact ? 46 : 76}
                 elapsedS={workoutPos}
                 actualW={session.workoutActualW}
+                version={Math.floor(workoutPos)}
                 intensity={session.workout?.intensity ?? 1}
               />
             </View>
@@ -388,6 +390,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
             distanceM={s.positionM}
             height={workout ? (compact ? 30 : 56) : compact ? PROFILE_HEIGHT_COMPACT : PROFILE_HEIGHT}
             showLabels={!compact && !workout}
+            ghostM={ghostNow ? s.positionM + ghostNow.aheadM : null}
           />
         </View>
       )}
@@ -422,13 +425,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     backgroundColor: colors.overlay,
     borderRadius: 14,
-    paddingHorizontal: 10,
-    paddingTop: 4,
+    paddingHorizontal: 12,
+    paddingTop: 6,
     paddingBottom: 6,
+    gap: 4,
   },
   bottomHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  routeName: { color: colors.text, fontWeight: '700', flexShrink: 1 },
-  remaining: { color: colors.textDim, fontVariant: ['tabular-nums'] },
+  routeName: { color: colors.textDim, fontWeight: '800', flexShrink: 1, fontSize: 13 },
+  remaining: { color: colors.textDim, fontWeight: '800', fontVariant: ['tabular-nums'], fontSize: 13 },
   warning: {
     alignSelf: 'center',
     color: '#000',

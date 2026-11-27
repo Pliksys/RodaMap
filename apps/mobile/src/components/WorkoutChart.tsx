@@ -1,7 +1,8 @@
 import { memo, useMemo, useState } from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
-import Svg, { Line, Polygon, Polyline, Rect } from 'react-native-svg';
+import Svg, { Circle, Line, Polygon, Polyline, Rect } from 'react-native-svg';
 import { powerZone, stepTargetW, type WorkoutStep } from '@mapride/core';
+import { colors } from '../theme';
 
 /** Colores por zona de potencia (1–7). */
 export const ZONE_COLORS = ['#7a7f8c', '#7a7f8c', '#3b82f6', '#22c55e', '#facc15', '#f97316', '#ef4444', '#a21caf'];
@@ -21,13 +22,18 @@ interface Props {
   actualW?: readonly (number | null)[];
   /** Multiplicador de intensidad aplicado. */
   intensity?: number;
+  /**
+   * Cambia cuando hay datos nuevos en `actualW` (el array se rellena sin crear
+   * uno nuevo); normalmente el segundo actual.
+   */
+  version?: number;
 }
 
 /**
  * Gráfica del entreno: bloques con altura según el objetivo (rampas como
  * trapecios) coloreados por zona, potencia real superpuesta y cursor.
  */
-export const WorkoutChart = memo(function WorkoutChart({ steps, ftpW, height, elapsedS, actualW, intensity = 1 }: Props) {
+export const WorkoutChart = memo(function WorkoutChart({ steps, ftpW, height, elapsedS, actualW, intensity = 1, version }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
   const total = steps.reduce((s, st) => s + st.durationS, 0) || 1;
@@ -56,17 +62,46 @@ export const WorkoutChart = memo(function WorkoutChart({ steps, ftpW, height, el
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [steps, ftpW, width, height, intensity]);
 
+  // Tu potencia real, sólo hasta donde vas (media de cada tramo de unos 2 px).
   const actualPath = useMemo(() => {
     if (!actualW || width === 0 || actualW.length < 2) return null;
-    const stride = Math.max(1, Math.floor(actualW.length / Math.max(50, width / 2)));
+    const until = Math.min(actualW.length, Math.ceil(elapsedS ?? actualW.length));
+    const stride = Math.max(1, Math.floor(total / Math.max(50, width / 2)));
     const pts: string[] = [];
-    for (let i = 0; i < actualW.length; i += stride) {
-      const v = actualW[i];
-      if (v != null) pts.push(`${x(i)},${y(v)}`);
+    for (let i = 0; i < until; i += stride) {
+      let sum = 0, n = 0;
+      for (let k = i; k < Math.min(until, i + stride); k++) {
+        const v = actualW[k];
+        if (v != null) { sum += v; n++; }
+      }
+      if (n > 0) pts.push(`${x(i + stride / 2)},${y(sum / n)}`);
     }
-    return pts.join(' ');
+    return pts.length >= 2 ? pts.join(' ') : null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [actualW, actualW?.length, width, height, total]);
+  }, [actualW, version, width, height, total]);
+
+  // Objetivo en el instante actual (para colocar la flecha encima del bloque).
+  const cursor = useMemo(() => {
+    if (elapsedS == null || width === 0) return null;
+    let t = 0;
+    for (const st of steps) {
+      if (elapsedS < t + st.durationS || st === steps[steps.length - 1]) {
+        const w = stepTargetW(st, Math.min(st.durationS, elapsedS - t), ftpW, intensity);
+        return { cx: x(Math.min(total, elapsedS)), targetY: y(w ?? ftpW * 0.5) };
+      }
+      t += st.durationS;
+    }
+    return null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [elapsedS, steps, ftpW, intensity, width, height, total]);
+  const lastActual = (() => {
+    if (!actualW || elapsedS == null) return null;
+    for (let k = Math.min(actualW.length - 1, Math.floor(elapsedS)); k >= Math.max(0, Math.floor(elapsedS) - 3); k--) {
+      const v = actualW[k];
+      if (v != null) return v;
+    }
+    return null;
+  })();
 
   return (
     <View style={{ height }} onLayout={onLayout}>
@@ -76,11 +111,26 @@ export const WorkoutChart = memo(function WorkoutChart({ steps, ftpW, height, el
             <Polygon key={i} points={b.points} fill={b.color} fillOpacity={0.85} stroke="#0f1115" strokeWidth={0.5} />
           ))}
           <Line x1={0} x2={width} y1={y(ftpW)} y2={y(ftpW)} stroke="#ffffff" strokeOpacity={0.35} strokeDasharray="4 4" />
-          {actualPath ? <Polyline points={actualPath} fill="none" stroke="#ffffff" strokeWidth={1.5} /> : null}
           {elapsedS != null && (
+            <Rect x={0} y={0} width={x(Math.min(total, elapsedS))} height={height} fill="#000" fillOpacity={0.22} />
+          )}
+          {actualPath ? (
             <>
-              <Rect x={0} y={0} width={x(Math.min(total, elapsedS))} height={height} fill="#000" fillOpacity={0.25} />
-              <Line x1={x(Math.min(total, elapsedS))} x2={x(Math.min(total, elapsedS))} y1={0} y2={height} stroke="#fff" strokeWidth={2} />
+              <Polyline points={actualPath} fill="none" stroke="#0d0b1c" strokeOpacity={0.55} strokeWidth={4} strokeLinejoin="round" />
+              <Polyline points={actualPath} fill="none" stroke="#ffffff" strokeWidth={2} strokeLinejoin="round" />
+            </>
+          ) : null}
+          {cursor && (
+            <>
+              <Line x1={cursor.cx} x2={cursor.cx} y1={0} y2={height} stroke="#fff" strokeOpacity={0.6} strokeWidth={1.5} />
+              {/* flecha: dónde vas, apuntando al objetivo de ahora */}
+              <Polygon
+                points={`${cursor.cx - 7},${Math.max(0, cursor.targetY - 13)} ${cursor.cx + 7},${Math.max(0, cursor.targetY - 13)} ${cursor.cx},${Math.max(9, cursor.targetY - 2)}`}
+                fill={colors.accent}
+                stroke="#ffffff"
+                strokeWidth={1.5}
+              />
+              {lastActual != null && <Circle cx={cursor.cx} cy={y(lastActual)} r={4} fill="#ffffff" stroke="#0d0b1c" strokeWidth={1.5} />}
             </>
           )}
         </Svg>

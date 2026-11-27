@@ -15,7 +15,7 @@ interface Props {
 
 export const MetricTile = memo(function MetricTile({ label, value, unit, color, large, compact, badge }: Props) {
   return (
-    <View style={styles.tile}>
+    <View style={[styles.tile, large && styles.tileLarge, compact && styles.tileCompact]}>
       <Text style={[styles.label, compact && styles.labelCompact]} numberOfLines={1}>
         {label}
       </Text>
@@ -42,18 +42,30 @@ export const MetricTile = memo(function MetricTile({ label, value, unit, color, 
 });
 
 const styles = StyleSheet.create({
-  tile: { flex: 1, minWidth: 0, paddingHorizontal: 6, paddingVertical: 4, alignItems: 'center' },
-  label: { color: colors.textDim, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
+  // Cada dato en su propio recuadro (fondo translúcido, etiqueta arriba a la izquierda).
+  tile: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 10,
+    paddingTop: 6,
+    paddingBottom: 7,
+    alignItems: 'flex-start',
+    backgroundColor: colors.overlay,
+    borderRadius: 14,
+  },
+  tileCompact: { paddingHorizontal: 7, paddingTop: 4, paddingBottom: 5, borderRadius: 11 },
+  tileLarge: { flex: 1.35 },
+  label: { color: colors.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 0.8, textTransform: 'uppercase' },
   value: {
     color: colors.text,
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 26,
+    fontWeight: '900',
     fontVariant: ['tabular-nums'],
   },
-  valueLarge: { fontSize: 34 },
-  valueCompact: { fontSize: 17 },
-  valueLargeCompact: { fontSize: 23 },
-  labelCompact: { fontSize: 9 },
+  valueLarge: { fontSize: 36 },
+  valueCompact: { fontSize: 18 },
+  valueLargeCompact: { fontSize: 24 },
+  labelCompact: { fontSize: 8, letterSpacing: 0.5 },
   badge: {
     color: '#0d0b1c',
     fontSize: 10,
@@ -65,5 +77,5 @@ const styles = StyleSheet.create({
     marginTop: 1,
   },
   badgeCompact: { fontSize: 9, paddingHorizontal: 4 },
-  unit: { fontSize: 13, fontWeight: '500', color: colors.textDim },
+  unit: { fontSize: 13, fontWeight: '700', color: colors.textDim },
 });

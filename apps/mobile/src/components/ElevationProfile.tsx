@@ -20,6 +20,8 @@ interface Props {
   distanceM?: number;
   height: number;
   showLabels?: boolean;
+  /** Posición del fantasma (m), si lo hay. */
+  ghostM?: number | null;
 }
 
 const PAD_TOP = 8;
@@ -31,6 +33,7 @@ export const ElevationProfile = memo(function ElevationProfile({
   distanceM,
   height,
   showLabels = true,
+  ghostM,
 }: Props) {
   const [width, setWidth] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width);
@@ -48,7 +51,7 @@ export const ElevationProfile = memo(function ElevationProfile({
   const segments = useMemo(() => {
     if (width === 0) return [];
     const base = height - PAD_BOTTOM;
-    const out: { points: string; color: string }[] = [];
+    const out: { points: string; color: string; endD: number }[] = [];
     for (let i = 0; i < profile.length - 1; i++) {
       const a = profile[i]!;
       const b = profile[i + 1]!;
@@ -56,6 +59,7 @@ export const ElevationProfile = memo(function ElevationProfile({
       out.push({
         points: `${x(a.d)},${base} ${x(a.d)},${y(a.e)} ${x(b.d)},${y(b.e)} ${x(b.d)},${base}`,
         color: gradeColor(g),
+        endD: b.d,
       });
     }
     return out;
@@ -71,9 +75,14 @@ export const ElevationProfile = memo(function ElevationProfile({
     <View style={{ height }} onLayout={onLayout}>
       {width > 0 && (
         <Svg width={width} height={height}>
-          {segments.map((s, i) => (
-            <Polygon key={i} points={s.points} fill={s.color} fillOpacity={0.85} stroke={s.color} strokeWidth={0.5} />
-          ))}
+          {segments.map((s, i) => {
+            // lo ya recorrido, atenuado
+            const done = distanceM !== undefined && s.endD <= distanceM;
+            return <Polygon key={i} points={s.points} fill={s.color} fillOpacity={done ? 0.3 : 0.9} stroke={s.color} strokeOpacity={done ? 0.3 : 1} strokeWidth={0.5} />;
+          })}
+          {ghostM != null && width > 0 && (
+            <Circle cx={x(Math.min(total, ghostM))} cy={y(interpEle(profile, ghostM))} r={5} fill={colors.violet} stroke="#ffffff" strokeWidth={1.5} />
+          )}
           {pos && (
             <>
               <Line x1={pos.cx} x2={pos.cx} y1={0} y2={height} stroke="#ffffff" strokeWidth={2} />
