@@ -40,7 +40,31 @@ export interface AppSettings {
   jerseyColor: string;
   /** Método de las zonas de pulso: % FC máxima o Karvonen (reserva). */
   hrZoneMethod: 'max' | 'karvonen';
+  /** Avatar del usuario (el maillot es `jerseyColor`). */
+  avatar: AvatarConfig;
+  /** Fecha hasta la que se han visto los logros (para marcar los nuevos). */
+  awardsSeenAt: number;
 }
+
+export interface AvatarConfig {
+  skin: string;
+  helmet: string;
+  glasses: 'none' | 'sport' | 'round';
+  lens: string;
+  beard: 'none' | 'short' | 'full';
+  hair: string;
+  background: string;
+}
+
+export const DEFAULT_AVATAR: AvatarConfig = {
+  skin: '#e0ac69',
+  helmet: '#f4f2ff',
+  glasses: 'sport',
+  lens: '#8b5cf6',
+  beard: 'none',
+  hair: '#3b2a20',
+  background: '#4c1d95',
+};
 
 export const DEFAULT_SETTINGS: AppSettings = {
   riderName: '',
@@ -67,6 +91,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoPauseSeconds: 10,
   jerseyColor: '#ff7a1a',
   hrZoneMethod: 'max',
+  avatar: DEFAULT_AVATAR,
+  awardsSeenAt: 0,
 };
 
 const KEY = 'appSettings';
@@ -83,7 +109,7 @@ export const useSettings = create<SettingsState>((set, get) => ({
   loaded: false,
   async load(db) {
     const stored = await getSetting<Partial<AppSettings>>(db, KEY);
-    set({ settings: { ...DEFAULT_SETTINGS, ...stored }, loaded: true });
+    set({ settings: { ...DEFAULT_SETTINGS, ...stored, avatar: { ...DEFAULT_AVATAR, ...stored?.avatar } }, loaded: true });
   },
   async update(db, patch) {
     const settings = { ...get().settings, ...patch };
