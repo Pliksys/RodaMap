@@ -2,9 +2,23 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { formatDistance, formatDuration, msToKmh, normalizedPower, trainingStressScore, workKj, type RideSample } from '@mapride/core';
+import {
+  formatDistance,
+  formatDuration,
+  hrZoneOf,
+  hrZones,
+  msToKmh,
+  normalizedPower,
+  powerZoneOf,
+  powerZones,
+  timeInZones,
+  trainingStressScore,
+  workKj,
+  type RideSample,
+} from '@mapride/core';
+import { ZoneBars } from '../../components/ZoneBars';
 import { shareActivityFit } from '../../services/export-fit';
-import { useSettings } from '../../state/settings';
+import { hrProfileFromSettings, useSettings } from '../../state/settings';
 import { Button } from '../../components/Button';
 import { deleteActivity, getActivity, type ActivitySummary } from '../../db/activities';
 import { colors } from '../../theme';
@@ -15,7 +29,8 @@ export default function ActivityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useSQLiteContext();
   const [a, setA] = useState<Activity | null>(null);
-  const ftpW = useSettings((st) => st.settings.ftpW);
+  const settings = useSettings((st) => st.settings);
+  const ftpW = settings.ftpW;
   const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
@@ -26,6 +41,9 @@ export default function ActivityScreen() {
   const power = a.samples.map((x) => x.powerW);
   const np = normalizedPower(power);
   const tss = np != null ? trainingStressScore(a.elapsedS, np, ftpW) : null;
+  const hrP = hrProfileFromSettings(settings);
+  const powerTime = timeInZones(power, (w) => powerZoneOf(w, ftpW), 7);
+  const hrTime = timeInZones(a.samples.map((x) => x.heartRateBpm), (b) => hrZoneOf(b, hrP), 5);
 
   const onExport = async () => {
     setExporting(true);
@@ -77,6 +95,10 @@ export default function ActivityScreen() {
         <Stat label="TSS" value={tss != null ? String(Math.round(tss)) : '—'} />
         <Stat label="IF" value={np != null ? (np / ftpW).toFixed(2).replace('.', ',') : '—'} />
         <Stat label="Trabajo" value={`${Math.round(workKj(power))} kJ`} />
+      </View>
+      <View style={{ flexDirection: 'row', gap: 12 }}>
+        <ZoneBars title="Tiempo en zonas de potencia" zones={powerZones(ftpW)} seconds={powerTime} />
+        <ZoneBars title="Tiempo en zonas de pulso" zones={hrZones(hrP)} seconds={hrTime} />
       </View>
       <Text style={styles.dim}>
         Exporta el .fit para subirlo a Garmin Connect, Strava o TrainingPeaks (se importa como ciclismo virtual). La subida

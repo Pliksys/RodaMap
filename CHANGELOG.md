@@ -18,6 +18,12 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Zonas de potencia y pulso** en Perfil: 7 zonas de Coggan a partir del FTP y 5 de
+  pulso, por % de FC máxima o Karvonen (reserva cardiaca).
+- **Rodando**, los datos de potencia y pulso muestran la zona en la que estás
+  (p. ej. "Z3 · Tempo") con su color.
+- **Resumen de actividad**: tiempo en cada zona de potencia y de pulso, en barras.
+
 ## 0.2.0 — 2026-11-26
 
 - **Planes de entrenamiento**: Base aeróbica 4 sem, Mejora de FTP 6 sem (con tests),

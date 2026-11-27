@@ -10,8 +10,9 @@ import { Icon } from '../../components/Icon';
 import { listActivities, type ActivitySummary } from '../../db/activities';
 import { FormCard } from '../../features/home/FormCard';
 import { RecordsCard } from '../../features/home/RecordsCard';
+import { ZonesCard } from '../../components/ZonesCard';
 import { useTraining } from '../../features/plans/useTraining';
-import { useSettings } from '../../state/settings';
+import { hrProfileFromSettings, useSettings } from '../../state/settings';
 import { colors } from '../../theme';
 import { appVersionLabel } from '../../util/version';
 
@@ -21,6 +22,7 @@ export default function ProfileTab() {
   const db = useSQLiteContext();
   const insets = useSafeAreaInsets();
   const s = useSettings((st) => st.settings);
+  const updateSettings = useSettings((st) => st.update);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const training = useTraining(90);
   useFocusEffect(
@@ -59,6 +61,8 @@ export default function ProfileTab() {
             </View>
             <Button title="Editar perfil y ajustes" variant="secondary" onPress={() => router.push('/settings')} />
           </View>
+
+          <ZonesCard ftpW={s.ftpW} hr={hrProfileFromSettings(s)} onMethod={(m) => void updateSettings(db, { hrZoneMethod: m })} />
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Dispositivos</Text>

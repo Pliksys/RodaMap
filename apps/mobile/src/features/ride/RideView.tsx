@@ -24,7 +24,7 @@ import type { RouteRecord } from '../../db/routes';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
 import type { RideMapHandle } from '../../map/types';
-import { useSettings } from '../../state/settings';
+import { hrProfileFromSettings, useSettings } from '../../state/settings';
 import { useDevices } from '../../state/devices';
 import { colors } from '../../theme';
 import { newId } from '../../util/id';
@@ -253,7 +253,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       )}
 
       <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
-        <MetricsBar s={s} compact={compact} />
+        <MetricsBar s={s} compact={compact} ftpW={settings.ftpW} hr={hrProfileFromSettings(settings)} />
         {session.trainer.source === 'waiting' ? (
           <Text style={styles.warning}>
             Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
