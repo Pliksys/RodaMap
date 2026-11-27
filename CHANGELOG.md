@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.2.5 — 2026-11-27
+
 - **Prueba 3D (beta)** en la ficha de cada ruta: la ruta con su relieve real en 3D
   (Three.js), con carretera, arcenes del color de la pendiente, bosques, hierba y un
   ciclista que pedalea. Recorrido automático (potencia ±, velocidad ×1–×8), tres cámaras
