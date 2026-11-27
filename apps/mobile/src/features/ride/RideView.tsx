@@ -15,12 +15,18 @@ import {
   powerBests,
   RECORD_LABEL,
   routeStateAt,
-  routeToLineString,
+  climbStatus,
+  detectClimbs,
+  ghostGap,
+  ghostTrack,
+  pickGhost,
+  type GhostTrack,
 } from '@mapride/core';
 import { Button } from '../../components/Button';
 import { ElevationProfile } from '../../components/ElevationProfile';
 import { CyclistMarker } from '../../components/CyclistMarker';
-import { listActivities, saveActivity } from '../../db/activities';
+import { getActivity, listActivities, saveActivity } from '../../db/activities';
+import { RideHints } from './RideHints';
 import { computeAwards, useAwards } from '../awards/useAwards';
 import type { RouteRecord } from '../../db/routes';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
@@ -70,12 +76,27 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
     bottom: 10 + insets.bottom,
   };
   const mapRef = useRef<RideMapHandle>(null);
-  const session = useRideSession(route.data, settings, mapRef, useSimulator, workout);
+  // Fantasma: la vez más rápida que completaste esta ruta (sólo rutas libres, sin entreno).
+  const [ghost, setGhost] = useState<GhostTrack | null>(null);
+  useEffect(() => {
+    if (workout || mapless) return;
+    let cancelled = false;
+    void (async () => {
+      const acts = (await listActivities(db)).filter((a) => a.routeId === route.id && !a.workoutId);
+      const best = pickGhost(acts, route.data.totalDistanceM);
+      const full = best ? await getActivity(db, best.id) : null;
+      if (!cancelled && full) setGhost(ghostTrack(full.samples));
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [db, route.id, route.data.totalDistanceM, workout, mapless]);
+  const session = useRideSession(route.data, settings, mapRef, useSimulator, workout, false, ghost);
   const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
 
-  const line = useMemo(() => routeToLineString(route.data), [route.data]);
+  const climbs = useMemo(() => detectClimbs(route.data), [route.data]);
   const styleWarning = useMemo(
     () => resolveMapStyle(settings.mapStyle, settings.maptilerKey).warning,
     [settings.mapStyle, settings.maptilerKey],
@@ -234,6 +255,10 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
     ]);
   }, [wkFinished, session, workout?.name, discard, save]);
 
+  const climbNow = mapless ? null : climbStatus(route.data, climbs, s.positionM);
+  const ghostNow =
+    ghost && settings.ghostEnabled && s.status !== 'ready' && !session.loop ? ghostGap(ghost, s.elapsedS, s.distanceM) : null;
+
   const workoutPos = session.workout && workout ? Math.max(0, workout.durationS - session.workout.totalRemainingS) : 0;
 
   return (
@@ -255,7 +280,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         </View>
       ) : (
         <>
-          <MapLibreRideMap ref={mapRef} route={line} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
+          <MapLibreRideMap ref={mapRef} route={route.data} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
           <CyclistMarker x={width / 2} y={markerY} cadenceRpm={s.status === 'riding' ? s.cadenceRpm : 0} color={settings.jerseyColor} />
         </>
       )}
@@ -271,6 +296,10 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
           <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text>
         ) : null}
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
+      </View>
+
+      <View style={[styles.hints, { top: edge.top + panelTop, left: edge.left + 150, right: edge.right + 220 }]} pointerEvents="none">
+        <RideHints climb={climbNow} ghost={ghostNow} compact={compact} />
       </View>
 
       <View style={[styles.right, { right: edge.right, top: edge.top + panelTop }]} pointerEvents="box-none">
@@ -387,6 +416,7 @@ const styles = StyleSheet.create({
   maplessBg: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' },
   top: { position: 'absolute', gap: 6 },
   right: { position: 'absolute' },
+  hints: { position: 'absolute', alignItems: 'center' },
   left: { position: 'absolute', gap: 10, width: 130 },
   bottom: {
     position: 'absolute',

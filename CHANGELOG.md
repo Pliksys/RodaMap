@@ -18,6 +18,17 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Relieve sombreado** sobre el satélite: montañas y valles se leen mucho mejor.
+- **Ruta coloreada por pendiente** (azul bajada, verde llano, amarillo, naranja, rojo y
+  morado en los muros) y **lo ya recorrido atenuado**.
+- **Marcas de kilómetro** sobre la ruta (cada 1, 5 o 10 km según la longitud).
+- **Aviso de subidas**: "Subida en 400 m · 5,2 km al 7 %" y, ya subiendo, lo que queda
+  hasta la cima, el desnivel restante y la categoría.
+- **Cámara dinámica**: se acerca e inclina en las subidas y se aleja cuando vas rápido.
+- **Fantasma**: en rutas que ya completaste compites contra tu vez más rápida (punto
+  violeta en el mapa y diferencia en segundos y metros).
+- Todo se puede desactivar en Ajustes → Mapa.
+
 ## 0.2.2 — 2026-11-27
 
 - **Logo y letras de MapRide**: una ruta que dibuja una "M" con dos puertos y el ciclista

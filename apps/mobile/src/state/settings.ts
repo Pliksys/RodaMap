@@ -40,6 +40,14 @@ export interface AppSettings {
   jerseyColor: string;
   /** Método de las zonas de pulso: % FC máxima o Karvonen (reserva). */
   hrZoneMethod: 'max' | 'karvonen';
+  /** Relieve sombreado sobre el mapa. */
+  mapHillshade: boolean;
+  /** Ruta coloreada por pendiente (si no, un solo color). */
+  mapGradeColors: boolean;
+  /** Cámara que se acerca e inclina en las subidas y se aleja a alta velocidad. */
+  dynamicCamera: boolean;
+  /** Competir contra tu mejor vez en la ruta. */
+  ghostEnabled: boolean;
   /** Avatar del usuario (el maillot es `jerseyColor`). */
   avatar: AvatarConfig;
   /** Fecha hasta la que se han visto los logros (para marcar los nuevos). */
@@ -91,6 +99,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   autoPauseSeconds: 10,
   jerseyColor: '#ff7a1a',
   hrZoneMethod: 'max',
+  mapHillshade: true,
+  mapGradeColors: true,
+  dynamicCamera: true,
+  ghostEnabled: true,
   avatar: DEFAULT_AVATAR,
   awardsSeenAt: 0,
 };
