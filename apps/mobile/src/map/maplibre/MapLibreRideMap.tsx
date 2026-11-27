@@ -124,13 +124,9 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           <Layer
             id="hillshade"
             type="hillshade"
-            paint={{
-              'hillshade-exaggeration': 0.45,
-              'hillshade-shadow-color': 'rgba(10, 6, 30, 0.75)',
-              'hillshade-highlight-color': 'rgba(255, 240, 220, 0.25)',
-              'hillshade-accent-color': 'rgba(10, 6, 30, 0.4)',
-              'hillshade-illumination-anchor': 'map',
-            }}
+            // Sólo propiedades numéricas/enumeradas: en MapLibre iOS las sombras y luces
+            // del relieve son listas de colores y un color suelto cierra la app.
+            paint={{ 'hillshade-exaggeration': 0.4, 'hillshade-illumination-anchor': 'map' }}
           />
         </RasterDEMSource>
       )}
