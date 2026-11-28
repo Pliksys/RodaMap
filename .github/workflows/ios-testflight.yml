@@ -1,13 +1,22 @@
 name: iOS TestFlight
 
-# Lanza una compilación de iOS en los servidores de Expo (EAS Build) y la
-# envía a TestFlight al terminar. Requiere haber hecho una vez la
-# configuración inicial (ver docs/INSTALACION.md) y el secreto EXPO_TOKEN.
+# Compila la app de iOS y la envía a TestFlight.
+#
+# Por defecto compila en un Mac de GitHub (`eas build --local`): gratis en un
+# repositorio público y sin el límite mensual de builds del plan gratuito de
+# Expo. Usa los certificados guardados en Expo y sube con `eas submit`.
+# Con builder = eas compila en los servidores de Expo como antes.
+# Requiere el secreto EXPO_TOKEN y ASC_API_KEY_P8 (ver docs/INSTALACION.md).
 on:
   workflow_dispatch:
     inputs:
+      builder:
+        description: 'Dónde compilar: github (Mac de GitHub, gratis) o eas (servidores de Expo, cupo mensual)'
+        type: choice
+        options: [github, eas]
+        default: github
       setup_credentials:
-        description: 'Primera vez: crear certificado y perfil de Apple (modo interactivo automático)'
+        description: 'Primera vez: crear certificado y perfil de Apple (modo interactivo automático, en Expo)'
         type: boolean
         default: false
   # Lo llama el workflow Release con la etiqueta de la versión.
@@ -16,14 +25,18 @@ on:
       ref:
         type: string
         required: false
+      builder:
+        type: string
+        default: github
       setup_credentials:
         type: boolean
         default: false
 
 jobs:
   ios:
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # En un Mac para la compilación local; en Linux si compila Expo.
+    runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'ubuntu-latest' }}
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
         with:
@@ -66,8 +79,30 @@ jobs:
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
         # Sin CI=true para que EAS permita las preguntas interactivas.
         run: env -u CI expect ../../.github/scripts/eas-ios-first-build.exp
+      - name: Elegir la versión de Xcode más reciente del Mac
+        if: ${{ !inputs.setup_credentials && (inputs.builder || 'github') == 'github' }}
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -1)
+          if [ -n "$XC" ]; then sudo xcode-select -s "$XC/Contents/Developer"; fi
+          xcodebuild -version
+      - name: Compilar en el Mac de GitHub
+        if: ${{ !inputs.setup_credentials && (inputs.builder || 'github') == 'github' }}
+        working-directory: apps/mobile
+        env:
+          EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'W2N7FJ937J' }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+        run: eas build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/MapRide.ipa"
+      - name: Enviar a TestFlight
+        if: ${{ !inputs.setup_credentials && (inputs.builder || 'github') == 'github' }}
+        working-directory: apps/mobile
+        env:
+          EXPO_ASC_KEY_ID: ${{ vars.ASC_KEY_ID || '6T27WJH4MW' }}
+          EXPO_ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID || '684db48a-fd30-474f-83b9-db588dd2ea6b' }}
+          EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'W2N7FJ937J' }}
+          EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
+        run: eas submit --platform ios --profile production --path "$RUNNER_TEMP/MapRide.ipa" --non-interactive --wait
       - name: Compilar en EAS y enviar a TestFlight
-        if: ${{ !inputs.setup_credentials }}
+        if: ${{ !inputs.setup_credentials && inputs.builder == 'eas' }}
         working-directory: apps/mobile
         env:
           # Identificadores no secretos (variables del repositorio).
