@@ -48,11 +48,31 @@ export interface AppSettings {
   dynamicCamera: boolean;
   /** Competir contra tu mejor vez en la ruta. */
   ghostEnabled: boolean;
+  /** Media de potencia en pantalla al rodar (s). */
+  powerAvgS: 3 | 10;
+  /** Datos del panel al rodar, además de la potencia. */
+  rideFields: RideField[];
+  /** Vista del mapa al rodar: desde arriba o inclinada. */
+  mapView: 'top' | 'tilted';
   /** Avatar del usuario (el maillot es `jerseyColor`). */
   avatar: AvatarConfig;
   /** Fecha hasta la que se han visto los logros (para marcar los nuevos). */
   awardsSeenAt: number;
 }
+
+export type RideField = 'speed' | 'hr' | 'cadence' | 'avgPower' | 'maxPower' | 'wkg' | 'kj' | 'avgSpeed' | 'distance';
+
+export const RIDE_FIELD_LABELS: Record<RideField, string> = {
+  speed: 'Velocidad',
+  hr: 'Pulso',
+  cadence: 'Cadencia',
+  avgPower: 'Potencia media',
+  maxPower: 'Potencia máxima',
+  wkg: 'W/kg',
+  kj: 'Trabajo (kJ ≈ kcal)',
+  avgSpeed: 'Velocidad media',
+  distance: 'Distancia',
+};
 
 export interface AvatarConfig {
   skin: string;
@@ -103,6 +123,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mapGradeColors: true,
   dynamicCamera: true,
   ghostEnabled: true,
+  powerAvgS: 3,
+  rideFields: ['speed', 'hr', 'cadence'],
+  mapView: 'top',
   avatar: DEFAULT_AVATAR,
   awardsSeenAt: 0,
 };

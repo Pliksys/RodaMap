@@ -3,10 +3,12 @@ import { StyleSheet } from 'react-native';
 import {
   Camera,
   GeoJSONSource,
+  Images,
   Layer,
   Map as MLMap,
   RasterDEMSource,
   type CameraRef,
+  type MapRef,
 } from '@maplibre/maplibre-react-native';
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import { gradeSegments, kmMarkers, routeToLineString, type ProcessedRoute } from '@mapride/core';
@@ -28,13 +30,17 @@ const EMPTY_POINTS: FeatureCollection<Point> = { type: 'FeatureCollection', feat
  * kilómetro y el fantasma.
  */
 export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function MapLibreRideMap(
-  { route, initialCamera, focusOffsetTop, interactive = false },
+  { route, initialCamera, focusPadding, interactive = false, riderIcon = true },
   ref,
 ) {
   const cameraRef = useRef<CameraRef>(null);
+  const mapRef = useRef<MapRef>(null);
+  /** Estado del seguimiento (no provoca renders: lo lee setCamera a 10 Hz). */
+  const follow = useRef({ on: true, zoomOffset: 0, northUp: false, snapBack: false });
+  const [rider, setRiderState] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
   const { mapStyle, maptilerKey, mapHillshade, mapGradeColors } = useSettings((s) => s.settings);
   const style = useMemo(() => resolveMapStyle(mapStyle, maptilerKey), [mapStyle, maptilerKey]);
-  const padding = useMemo(() => ({ top: focusOffsetTop, left: 0, right: 0, bottom: 0 }), [focusOffsetTop]);
+  const padding = useMemo(() => ({ top: focusPadding.top, left: 0, right: 0, bottom: focusPadding.bottom }), [focusPadding.top, focusPadding.bottom]);
   const [done, setDone] = useState<FeatureCollection<LineString>>(EMPTY_LINES);
   const [ghost, setGhost] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
 
@@ -42,15 +48,41 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
     ref,
     () => ({
       setCamera(cam: MapCamera, durationMs: number) {
+        const f = follow.current;
+        if (!f.on) return; // explorando: la cámara no persigue al ciclista
+        const back = f.snapBack;
+        f.snapBack = false;
         cameraRef.current?.easeTo({
           center: [cam.center.lon, cam.center.lat],
-          bearing: cam.bearing,
-          zoom: cam.zoom,
+          bearing: f.northUp ? 0 : cam.bearing,
+          zoom: cam.zoom + f.zoomOffset,
           pitch: cam.pitch,
           padding,
-          duration: durationMs,
-          easing: 'linear',
+          duration: back ? 700 : durationMs,
+          easing: back ? 'ease' : 'linear',
         });
+      },
+      setRider(pos) {
+        setRiderState({
+          type: 'FeatureCollection',
+          features: [{ type: 'Feature', properties: { bearing: pos.bearing }, geometry: { type: 'Point', coordinates: [pos.lon, pos.lat] } }],
+        });
+      },
+      setFollow(on) {
+        follow.current.on = on;
+        if (on) follow.current.snapBack = true;
+      },
+      zoomBy(delta) {
+        const f = follow.current;
+        if (f.on) {
+          f.zoomOffset = Math.max(-4, Math.min(3, f.zoomOffset + delta));
+        } else {
+          void mapRef.current?.getZoom().then((z) => cameraRef.current?.zoomTo(z + delta, { duration: 250 }));
+        }
+      },
+      setNorthUp(northUp) {
+        follow.current.northUp = northUp;
+        follow.current.snapBack = true;
       },
       setProgress(coords) {
         setDone(
@@ -97,6 +129,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
 
   return (
     <MLMap
+      ref={mapRef}
       style={StyleSheet.absoluteFill}
       mapStyle={style.style}
       logo={false}
@@ -109,6 +142,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
       touchRotate={interactive}
       touchPitch={interactive}
     >
+      <Images images={{ 'rider-arrow': require('../../../assets/rider-arrow.png') }} />
       <Camera
         ref={cameraRef}
         initialViewState={{
@@ -196,6 +230,22 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
             'circle-stroke-color': '#ffffff',
             'circle-stroke-width': 2,
             'circle-pitch-alignment': 'map',
+          }}
+        />
+      </GeoJSONSource>
+      <GeoJSONSource id="rider" data={rider}>
+        <Layer
+          id="rider-icon"
+          type="symbol"
+          layout={{
+            'icon-image': 'rider-arrow',
+            'icon-size': 0.5,
+            'icon-rotate': ['get', 'bearing'],
+            'icon-rotation-alignment': 'map',
+            'icon-pitch-alignment': 'map',
+            'icon-allow-overlap': true,
+            'icon-ignore-placement': true,
+            visibility: riderIcon ? 'visible' : 'none',
           }}
         />
       </GeoJSONSource>
