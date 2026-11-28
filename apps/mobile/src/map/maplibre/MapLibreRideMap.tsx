@@ -169,10 +169,10 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           id="route-casing"
           type="line"
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#000000', 'line-width': 11, 'line-opacity': 0.5 }}
+          paint={{ 'line-color': '#000000', 'line-width': 8, 'line-opacity': 0.5 }}
         />
         {!colored && (
-          <Layer id="route-line" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': colors.route, 'line-width': 6 }} />
+          <Layer id="route-line" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': colors.route, 'line-width': 4.5 }} />
         )}
       </GeoJSONSource>
       {colored && (
@@ -181,7 +181,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
             id="route-grade-line"
             type="line"
             layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-            paint={{ 'line-color': ['get', 'color'], 'line-width': 6 }}
+            paint={{ 'line-color': ['get', 'color'], 'line-width': 4.5 }}
           />
         </GeoJSONSource>
       )}
@@ -190,7 +190,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           id="route-done-line"
           type="line"
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#1a1530', 'line-width': 7, 'line-opacity': 0.7 }}
+          paint={{ 'line-color': '#1a1530', 'line-width': 5.5, 'line-opacity': 0.7 }}
         />
       </GeoJSONSource>
       <GeoJSONSource id="km" data={markers}>
@@ -239,7 +239,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           type="symbol"
           layout={{
             'icon-image': 'rider-arrow',
-            'icon-size': 0.5,
+            'icon-size': 0.38,
             'icon-rotate': ['get', 'bearing'],
             'icon-rotation-alignment': 'map',
             'icon-pitch-alignment': 'map',

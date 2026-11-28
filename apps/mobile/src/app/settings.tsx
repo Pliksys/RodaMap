@@ -57,13 +57,13 @@ export default function SettingsScreen() {
             <View style={styles.row}>
               <Text style={styles.label}>Estilo</Text>
               <View style={styles.segment}>
-                {(['satellite', 'streets'] as MapStyleId[]).map((m) => (
+                {(['satellite', 'hybrid', 'streets'] as MapStyleId[]).map((m) => (
                   <Pressable
                     key={m}
                     onPress={() => set({ mapStyle: m })}
                     style={[styles.segmentItem, settings.mapStyle === m && styles.segmentActive]}
                   >
-                    <Text style={styles.segmentText}>{m === 'satellite' ? 'Satélite' : 'Calles'}</Text>
+                    <Text style={styles.segmentText}>{m === 'satellite' ? 'Satélite' : m === 'hybrid' ? 'Satélite + calles' : 'Calles'}</Text>
                   </Pressable>
                 ))}
               </View>

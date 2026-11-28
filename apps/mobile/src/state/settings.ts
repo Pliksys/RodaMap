@@ -3,7 +3,8 @@ import { create } from 'zustand';
 import { DEFAULT_PHYSICS, type BikePhysicsParams, type ResistanceSettings } from '@mapride/core';
 import { getSetting, setSetting } from '../db/settings';
 
-export type MapStyleId = 'satellite' | 'streets';
+/** satellite = satélite limpio (sin nombres); hybrid = satélite con calles y pueblos. */
+export type MapStyleId = 'satellite' | 'hybrid' | 'streets';
 
 export interface AppSettings {
   /** Nombre que se muestra en Inicio y Perfil. */

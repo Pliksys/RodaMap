@@ -18,11 +18,12 @@ export interface ResolvedMapStyle {
  */
 export function resolveMapStyle(id: MapStyleId, userKey: string): ResolvedMapStyle {
   const key = userKey.trim() || env.maptilerKey;
-  if (id === 'satellite') {
+  if (id === 'satellite' || id === 'hybrid') {
     if (key) {
+      // "satellite" es la imagen sin etiquetas (más limpia al rodar); "hybrid" añade calles y pueblos.
       return {
-        style: `https://api.maptiler.com/maps/hybrid/style.json?key=${encodeURIComponent(key)}`,
-        effective: 'satellite',
+        style: `https://api.maptiler.com/maps/${id === 'hybrid' ? 'hybrid' : 'satellite'}/style.json?key=${encodeURIComponent(key)}`,
+        effective: id,
       };
     }
     return {
