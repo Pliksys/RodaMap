@@ -172,7 +172,8 @@ export function useRideSession(
   useEffect(() => {
     let last = Date.now();
     let n = 0;
-    const smooth = new RollingAverage(3000);
+    const smooth3 = new RollingAverage(3000);
+    const smooth10 = new RollingAverage(10_000);
     // Cadencia "congelada" del rodillo al dejar de pedalear (p. ej. D500).
     const stale = new StaleCadenceFilter();
 
@@ -258,14 +259,23 @@ export function useRideSession(
         const pos = Math.floor(totalDurationS(wk.workout) - ws.totalRemainingS);
         if (pos >= 0 && pos < actualRef.current.length) actualRef.current[pos] = powerW;
       }
-      const shownPower =
-        st.smoothPower && snap.powerW != null ? Math.round(smooth.push(snap.powerW, now)) : snap.powerW;
+      // Potencia en pantalla: media de 3 s o de 10 s (se calculan las dos).
+      let shownPower = snap.powerW;
+      if (snap.powerW != null) {
+        const a3 = smooth3.push(snap.powerW, now), a10 = smooth10.push(snap.powerW, now);
+        shownPower = Math.round(st.powerAvgS === 10 ? a10 : a3);
+      }
 
       bearingRef.current = smoothBearing(bearingRef.current, snap.route.bearingDeg, dt, BEARING_TAU_S);
       // Cámara dinámica: más cerca e inclinada en las subidas, más lejos a alta velocidad.
-      const target = st.dynamicCamera
-        ? dynamicCameraTarget({ baseZoom: st.cameraZoom, basePitch: st.cameraPitch, grade: snap.route.grade, speedMs: snap.speedMs })
-        : { zoom: st.cameraZoom, pitch: st.cameraPitch };
+      // Vista desde arriba: sin inclinación y algo más alejada; inclinada: la de Ajustes.
+      const top = st.mapView === 'top';
+      const baseZoom = top ? st.cameraZoom - 0.4 : st.cameraZoom;
+      const basePitch = top ? 0 : st.cameraPitch;
+      const dyn = st.dynamicCamera
+        ? dynamicCameraTarget({ baseZoom, basePitch, grade: snap.route.grade, speedMs: snap.speedMs })
+        : { zoom: baseZoom, pitch: basePitch };
+      const target = top ? { zoom: dyn.zoom, pitch: 0 } : dyn;
       camRef.current = {
         zoom: approach(camRef.current.zoom, target.zoom, dt, CAMERA_TAU_S),
         pitch: approach(camRef.current.pitch, target.pitch, dt, CAMERA_TAU_S),
@@ -289,6 +299,7 @@ export function useRideSession(
 
       n += 1;
       if (n % UI_EVERY_N_TICKS === 0 || snap.status !== status) {
+        mapRef.current?.setRider({ lat: snap.route.lat, lon: snap.route.lon, bearing: snap.route.bearingDeg });
         // El fantasma es de una pasada completa: no se muestra en modo circuito.
         if (gh && st.ghostEnabled && snap.status !== 'ready' && !engine.isLoop()) {
           const gd = Math.min(ghostDistanceAt(gh, snap.elapsedS), route.totalDistanceM);

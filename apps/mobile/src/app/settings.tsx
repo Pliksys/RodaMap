@@ -69,8 +69,18 @@ export default function SettingsScreen() {
               </View>
             </View>
             <MaptilerKeyField value={settings.maptilerKey} onChange={(v) => set({ maptilerKey: v })} />
+            <View style={styles.row}>
+              <Text style={styles.label}>Vista al rodar</Text>
+              <View style={styles.segment}>
+                {(['top', 'tilted'] as const).map((m) => (
+                  <Pressable key={m} onPress={() => set({ mapView: m })} style={[styles.segmentItem, settings.mapView === m && styles.segmentActive]}>
+                    <Text style={styles.segmentText}>{m === 'top' ? 'Desde arriba' : 'Inclinada'}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
             <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
-            <NumberField label="Inclinación de cámara" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
+            <NumberField label="Inclinación (vista inclinada)" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
             <Toggle label="Relieve sombreado" value={settings.mapHillshade} onChange={(v) => set({ mapHillshade: v })} />
             <Toggle label="Ruta coloreada por pendiente" value={settings.mapGradeColors} onChange={(v) => set({ mapGradeColors: v })} />
             <Toggle
@@ -96,10 +106,6 @@ export default function SettingsScreen() {
                 onValueChange={(v) => set({ trainerApplyDescents: v })}
                 trackColor={{ true: colors.accent }}
               />
-            </View>
-            <View style={styles.row}>
-              <Text style={styles.label}>Potencia media 3 s en pantalla</Text>
-              <Switch value={settings.smoothPower} onValueChange={(v) => set({ smoothPower: v })} trackColor={{ true: colors.accent }} />
             </View>
           </Section>
           <Section title="Sesión">

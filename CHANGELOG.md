@@ -18,6 +18,25 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Nueva pantalla de rodar**:
+  - **Arriba en el centro**: el tiempo en movimiento.
+  - **Arriba a la izquierda**: avisos de subida y fantasma.
+  - **Arriba a la derecha**: zoom ±, ✋ mover el mapa, 🧭 norte arriba y **☰ Menú**
+    (pausa, editar datos, vista, terminar).
+  - **Abajo a la izquierda**:
+    - la potencia grande, con media **3″ o 10″** a elegir;
+    - la barra de zonas, con tu zona y el % de FTP;
+    - velocidad, pulso y cadencia;
+    - con ✎ eliges hasta 6 datos (potencia media y máxima, W/kg, kJ, velocidad media,
+      distancia…).
+  - **Abajo en el centro**: el perfil, con **km hechos / totales** y **desnivel hecho /
+    total**.
+  - **Abajo a la derecha**: la pendiente y barras del **próximo kilómetro**.
+- **Mapa desde arriba** por defecto (como Rouvy), con una flecha de tu posición; la vista
+  inclinada sigue en Ajustes → Mapa o en el menú.
+- **Explorar el mapa**: con ✋ arrastras y haces zoom libremente para ver la ruta;
+  **🚴 Volver al ciclista** recentra.
+
 ## 0.2.6 — 2026-11-27
 
 - **Retirada la prueba 3D** de la app (fue bien: 60 fps estables); el 3D se retomará más

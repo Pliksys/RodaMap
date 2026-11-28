@@ -9,7 +9,6 @@ import { Alert, BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensi
 import {
   allTimeRecords,
   estimateFtp,
-  formatDistance,
   newRecords,
   newUnlocks,
   powerBests,
@@ -38,15 +37,13 @@ import { colors } from '../../theme';
 import { newId } from '../../util/id';
 import { WorkoutChart } from '../../components/WorkoutChart';
 import type { WorkoutRecord } from '../../db/workouts';
-import { MetricsBar } from './MetricsBar';
+import { DataPanel, EditFieldsSheet, GradePanel, hud, RideMenu, TimePill, TopControls, type MenuAction } from './RideHud';
 import { PauseSummary } from './PauseSummary';
 import { WorkoutPanel } from './WorkoutPanel';
 import { SimulatorPanel } from './SimulatorPanel';
 import { TrainerPanel } from './TrainerPanel';
 import { useRideSession } from './useRideSession';
 
-const PROFILE_HEIGHT = 96;
-const PROFILE_HEIGHT_COMPACT = 52;
 /** Pantallas bajas en horizontal (móviles, iPhone): interfaz compacta. */
 const COMPACT_MAX_HEIGHT = 520;
 
@@ -65,7 +62,6 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const settings = useSettings((s) => s.settings);
   const { width, height } = useWindowDimensions();
   const compact = height < COMPACT_MAX_HEIGHT;
-  const panelTop = compact ? 66 : 100;
   // Las barras del sistema se ocultan al rodar; si el usuario las saca con un
   // gesto, los márgenes de zona segura evitan que tapen el overlay.
   const insets = useSafeAreaInsets();
@@ -95,6 +91,10 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [exploring, setExploring] = useState(false);
+  const [northUp, setNorthUp] = useState(false);
 
   const climbs = useMemo(() => detectClimbs(route.data), [route.data]);
   const styleWarning = useMemo(
@@ -107,14 +107,13 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       center: { lat: st.lat, lon: st.lon },
       bearing: st.bearingDeg,
       zoom: settings.cameraZoom,
-      pitch: settings.cameraPitch,
+      pitch: settings.mapView === 'top' ? 0 : settings.cameraPitch,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [route.data]);
 
-  // El ciclista queda en el tercio inferior: margen superior del 45 % de la altura.
-  const focusOffsetTop = Math.round(height * 0.45);
-  const markerY = focusOffsetTop + (height - focusOffsetTop) / 2;
+  // Vista inclinada: el ciclista en el tercio inferior (margen superior del 45 %).
+  const markerY = Math.round(height * 0.45) + (height - Math.round(height * 0.45)) / 2;
 
   const save = useCallback(async () => {
     const summary = session.engine.summary();
@@ -261,17 +260,55 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
 
   const workoutPos = session.workout && workout ? Math.max(0, workout.durationS - session.workout.totalRemainingS) : 0;
 
+  const top = settings.mapView === 'top';
+  const dataW = compact ? 252 : 300;
+  const gradeW = compact ? 140 : 166;
+  const showProfile = !mapless;
+  const panelsH = compact ? 118 : 156; // alto aproximado de los paneles de abajo
+
+  const menuActions: MenuAction[] = [
+    ...(s.status === 'riding' ? [{ label: '⏸  Pausa', onPress: session.pause }] : []),
+    ...(s.status === 'paused' ? [{ label: '▶  Seguir', onPress: session.resume }] : []),
+    { label: '✎  Editar datos', onPress: () => setEditing(true) },
+    ...(!mapless
+      ? [
+          {
+            label: top ? '🗺  Vista inclinada' : '🗺  Vista desde arriba',
+            onPress: () => void useSettings.getState().update(db, { mapView: top ? 'tilted' : 'top' }),
+          },
+        ]
+      : []),
+    ...(s.status !== 'ready' && s.status !== 'finished' ? [{ label: '■  Terminar', onPress: confirmFinish, danger: true }] : []),
+    ...(s.status === 'ready' ? [{ label: '←  Salir', onPress: () => router.back() }] : []),
+  ];
+
+  const toggleExplore = () => {
+    const next = !exploring;
+    setExploring(next);
+    mapRef.current?.setFollow(!next);
+  };
+  const toggleNorth = () => {
+    const next = !northUp;
+    setNorthUp(next);
+    mapRef.current?.setNorthUp(next);
+  };
+
   return (
     <View style={styles.screen}>
       <StatusBar hidden />
       <NavigationBar hidden />
       {mapless ? (
-        <View style={[styles.maplessBg, { paddingTop: edge.top + panelTop, paddingLeft: edge.left + 140, paddingRight: edge.right + 140 }]}>
+        <View
+          style={[
+            styles.maplessBg,
+            { paddingTop: edge.top + 64, paddingLeft: edge.left, paddingRight: edge.right + 150, paddingBottom: edge.bottom + panelsH + 40 },
+          ]}
+        >
           {workout && (
             <WorkoutChart
               steps={workout.steps}
               ftpW={settings.ftpW}
-              height={Math.max(120, height - edge.top - panelTop - edge.bottom - 30)}
+              height={Math.max(100, height - edge.top - 64 - edge.bottom - panelsH - 50)}
               elapsedS={workoutPos}
               actualW={session.workoutActualW}
               version={Math.floor(workoutPos)}
@@ -281,63 +318,86 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         </View>
       ) : (
         <>
-          <MapLibreRideMap ref={mapRef} route={route.data} initialCamera={initialCamera} focusOffsetTop={focusOffsetTop} />
-          <CyclistMarker x={width / 2} y={markerY} cadenceRpm={s.status === 'riding' ? s.cadenceRpm : 0} color={settings.jerseyColor} />
+          <MapLibreRideMap
+            ref={mapRef}
+            route={route.data}
+            initialCamera={initialCamera}
+            focusPadding={top ? { top: 0, bottom: panelsH } : { top: Math.round(height * 0.45), bottom: 0 }}
+            interactive={exploring}
+            riderIcon={top || exploring}
+          />
+          {!top && !exploring && (
+            <CyclistMarker x={width / 2} y={markerY} cadenceRpm={s.status === 'riding' ? s.cadenceRpm : 0} color={settings.jerseyColor} />
+          )}
         </>
       )}
 
-      <View style={[styles.top, { top: edge.top, left: edge.left, right: edge.right }]} pointerEvents="box-none">
-        <MetricsBar s={s} compact={compact} ftpW={settings.ftpW} hr={hrProfileFromSettings(settings)} />
+      {/* arriba: avisos (izquierda), tiempo (centro), mapa y menú (derecha) */}
+      <View style={[styles.hintsTL, { top: edge.top, left: edge.left }]} pointerEvents="none">
+        <RideHints climb={climbNow} ghost={ghostNow} compact={compact} />
+      </View>
+      <View style={[styles.center, { top: edge.top }]} pointerEvents="box-none">
+        <TimePill elapsedS={s.elapsedS} compact={compact} />
         {session.trainer.source === 'waiting' ? (
           <Text style={styles.warning}>
             Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
           </Text>
         ) : null}
-        {session.trainer.source === 'simulator' ? (
-          <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text>
-        ) : null}
+        {session.trainer.source === 'simulator' ? <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text> : null}
         {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
       </View>
-
-      <View style={[styles.hints, { top: edge.top + panelTop, left: edge.left + 150, right: edge.right + 220 }]} pointerEvents="none">
-        <RideHints climb={climbNow} ghost={ghostNow} compact={compact} />
+      <View style={[styles.topRight, { top: edge.top, right: edge.right }]} pointerEvents="box-none">
+        <TopControls
+          showMap={!mapless}
+          exploring={exploring}
+          northUp={northUp}
+          onZoom={(d) => mapRef.current?.zoomBy(d)}
+          onExplore={toggleExplore}
+          onNorth={toggleNorth}
+          onMenu={() => setMenuOpen(true)}
+          compact={compact}
+        />
+        {/* panel del rodillo / simulador / entreno debajo */}
+        <View style={{ marginTop: 8, alignItems: 'flex-end' }} pointerEvents="box-none">
+          {workout && session.workout ? (
+            <WorkoutPanel
+              state={session.workout}
+              totalSteps={workout.steps.length}
+              onSkip={session.skipWorkoutStep}
+              onIntensity={session.adjustWorkoutIntensity}
+              compact={compact}
+            />
+          ) : session.trainer.source !== 'simulator' ? (
+            <TrainerPanel
+              status={session.trainer}
+              difficultyPct={settings.trainerDifficultyPct}
+              onMode={session.setTrainerMode}
+              onAdjustErg={session.adjustErg}
+              compact={compact}
+            />
+          ) : (
+            <SimulatorPanel
+              profile={session.simProfile}
+              ftpW={settings.ftpW}
+              onAdjust={session.adjustPower}
+              onProfile={session.setSimProfile}
+              compact={compact}
+            />
+          )}
+        </View>
       </View>
+      <RideMenu visible={menuOpen} actions={menuActions} onClose={() => setMenuOpen(false)} top={edge.top + (compact ? 44 : 50)} right={edge.right} />
 
-      <View style={[styles.right, { right: edge.right, top: edge.top + panelTop }]} pointerEvents="box-none">
-        {workout && session.workout ? (
-          <WorkoutPanel
-            state={session.workout}
-            totalSteps={workout.steps.length}
-            onSkip={session.skipWorkoutStep}
-            onIntensity={session.adjustWorkoutIntensity}
-            compact={compact}
-          />
-        ) : session.trainer.source !== 'simulator' ? (
-          <TrainerPanel
-            status={session.trainer}
-            difficultyPct={settings.trainerDifficultyPct}
-            onMode={session.setTrainerMode}
-            onAdjustErg={session.adjustErg}
-            compact={compact}
-          />
-        ) : (
-          <SimulatorPanel
-            profile={session.simProfile}
-            ftpW={settings.ftpW}
-            onAdjust={session.adjustPower}
-            onProfile={session.setSimProfile}
-            compact={compact}
-          />
-        )}
-      </View>
+      {exploring && (
+        <Pressable onPress={toggleExplore} style={[styles.recenter, { bottom: edge.bottom + panelsH + 14 }]}>
+          <Text style={styles.recenterText}>🚴 Volver al ciclista</Text>
+        </Pressable>
+      )}
 
-      <View
-        style={[styles.left, { left: edge.left, top: edge.top + panelTop }, compact && { width: 104, gap: 6 }]}
-        pointerEvents="box-none"
-      >
-        {s.status === 'ready' && !workout && !mapless && (
-          <View style={styles.modeBox}>
-            <Text style={styles.modeTitle}>RUTA</Text>
+      {/* antes de empezar: modo de ruta y botones */}
+      {s.status === 'ready' && (
+        <View style={[styles.readyBox, { bottom: edge.bottom + panelsH + 14 }]}>
+          {!workout && !mapless && (
             <View style={styles.segment}>
               <Pressable style={[styles.seg, !session.loop && styles.segActive]} onPress={() => session.setLoop(false)}>
                 <Text style={styles.segText}>Hasta el final</Text>
@@ -346,54 +406,83 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
                 <Text style={styles.segText}>Circuito</Text>
               </Pressable>
             </View>
+          )}
+          {session.trainer.source === 'trainer' && settings.autoStart && <Text style={styles.autoHint}>Empieza al pedalear</Text>}
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <Button title="Salir" variant="secondary" onPress={() => router.back()} compact />
+            <Button title="Empezar" onPress={session.start} compact />
           </View>
-        )}
-        {s.status === 'ready' && session.trainer.source === 'trainer' && settings.autoStart && (
-          <Text style={styles.autoHint}>Empieza al pedalear</Text>
-        )}
-        {s.status === 'ready' && <Button title="Empezar" onPress={session.start} compact={compact} />}
-        {s.status === 'riding' && <Button title="Pausa" variant="secondary" onPress={session.pause} compact={compact} />}
-        {s.status === 'paused' && <Button title="Seguir" onPress={session.resume} compact={compact} />}
-        {s.status !== 'ready' && s.status !== 'finished' && (
-          <Button title="Terminar" variant="danger" onPress={confirmFinish} compact={compact} />
-        )}
-        {s.status === 'ready' && <Button title="Salir" variant="secondary" onPress={() => router.back()} compact={compact} />}
+        </View>
+      )}
 
+      {/* abajo: datos (izquierda), perfil (centro), pendiente (derecha) */}
+      <View style={[styles.abs, { left: edge.left, bottom: edge.bottom }]}>
+        {editing ? (
+          <EditFieldsSheet
+            fields={settings.rideFields}
+            onChange={(f) => void useSettings.getState().update(db, { rideFields: f })}
+            onClose={() => setEditing(false)}
+            compact={compact}
+          />
+        ) : (
+          <DataPanel
+            s={s}
+            ftpW={settings.ftpW}
+            massKg={settings.riderMassKg}
+            hr={hrProfileFromSettings(settings)}
+            avgS={settings.powerAvgS}
+            fields={settings.rideFields}
+            onAvg={(v) => void useSettings.getState().update(db, { powerAvgS: v })}
+            onEdit={() => setEditing(true)}
+            compact={compact}
+          />
+        )}
       </View>
-
-      {!mapless && (
-        <View style={[styles.bottom, { left: edge.left, right: edge.right, bottom: edge.bottom }]}>
+      {showProfile && (
+        <View style={[hud.card, styles.profile, { left: edge.left + dataW + 10, right: edge.right + gradeW + 10, bottom: edge.bottom }]}>
           <View style={styles.bottomHeader}>
             <Text style={styles.routeName} numberOfLines={1}>
               {workout ? `${workout.name} · ${route.name}` : route.name}
+              {session.loop ? ` · vuelta ${s.lap}` : ''}
             </Text>
-            <Text style={styles.remaining}>
-              {workout ? `Vuelta ${s.lap} · ` : ''}
-              Faltan {formatDistance(s.remainingM, true)} · {Math.round(s.progress * 100)} %
-            </Text>
+            <Text style={styles.remaining}>{Math.round(s.progress * 100)} %</Text>
           </View>
           {workout && (
-            <View style={{ marginBottom: 4 }}>
-              <WorkoutChart
-                steps={workout.steps}
-                ftpW={settings.ftpW}
-                height={compact ? 46 : 76}
-                elapsedS={workoutPos}
-                actualW={session.workoutActualW}
-                version={Math.floor(workoutPos)}
-                intensity={session.workout?.intensity ?? 1}
-              />
-            </View>
+            <WorkoutChart
+              steps={workout.steps}
+              ftpW={settings.ftpW}
+              height={compact ? 40 : 64}
+              elapsedS={workoutPos}
+              actualW={session.workoutActualW}
+              version={Math.floor(workoutPos)}
+              intensity={session.workout?.intensity ?? 1}
+            />
           )}
           <ElevationProfile
             route={route.data}
             distanceM={s.positionM}
-            height={workout ? (compact ? 30 : 56) : compact ? PROFILE_HEIGHT_COMPACT : PROFILE_HEIGHT}
-            showLabels={!compact && !workout}
+            height={workout ? (compact ? 20 : 30) : compact ? 38 : 58}
+            showLabels={false}
             ghostM={ghostNow ? s.positionM + ghostNow.aheadM : null}
           />
+          <View style={styles.foot}>
+            <Text style={[styles.footNum, compact && { fontSize: 13 }]}>
+              → {(s.positionM / 1000).toFixed(1).replace('.', ',')}
+              <Text style={styles.footDim}> / {(route.data.totalDistanceM / 1000).toFixed(1).replace('.', ',')} km</Text>
+            </Text>
+            <Text style={[styles.footNum, compact && { fontSize: 13 }]}>
+              ↗ {Math.round(s.ascentM)}
+              <Text style={styles.footDim}> / {Math.round(route.data.totalAscentM)} m</Text>
+            </Text>
+          </View>
         </View>
       )}
+      {showProfile && (
+        <View style={[styles.abs, { right: edge.right, bottom: edge.bottom }]}>
+          <GradePanel route={route.data} positionM={s.positionM} grade={s.route.grade} compact={compact} />
+        </View>
+      )}
+
       {s.status === 'paused' && (
         <PauseSummary
           engine={session.engine}
@@ -409,18 +498,23 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  modeBox: { backgroundColor: colors.overlay, borderRadius: 12, padding: 6, gap: 4 },
-  modeTitle: { color: colors.textDim, fontSize: 10, fontWeight: '800', letterSpacing: 1, textAlign: 'center' },
-  segment: { gap: 4 },
-  seg: { paddingVertical: 6, borderRadius: 8, alignItems: 'center', backgroundColor: colors.surfaceAlt },
+  segment: { flexDirection: 'row', gap: 4 },
+  seg: { paddingVertical: 6, paddingHorizontal: 12, borderRadius: 8, alignItems: 'center', backgroundColor: colors.surfaceAlt },
   segActive: { backgroundColor: colors.accent },
   segText: { color: colors.text, fontWeight: '700', fontSize: 12 },
   autoHint: { color: colors.cta, fontWeight: '700', fontSize: 12, textAlign: 'center' },
   maplessBg: { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' },
-  top: { position: 'absolute', gap: 6 },
-  right: { position: 'absolute' },
-  hints: { position: 'absolute', alignItems: 'center' },
-  left: { position: 'absolute', gap: 10, width: 130 },
+  abs: { position: 'absolute' },
+  hintsTL: { position: 'absolute', alignItems: 'flex-start', maxWidth: 300 },
+  center: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 6 },
+  topRight: { position: 'absolute', alignItems: 'flex-end' },
+  profile: { position: 'absolute', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, gap: 3 },
+  foot: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 2 },
+  footNum: { color: colors.text, fontWeight: '900', fontSize: 15, fontVariant: ['tabular-nums'] },
+  footDim: { color: colors.textDim, fontWeight: '700' },
+  recenter: { position: 'absolute', alignSelf: 'center', backgroundColor: colors.accent, borderRadius: 22, paddingHorizontal: 20, paddingVertical: 11 },
+  recenterText: { color: '#fff', fontWeight: '900', fontSize: 15 },
+  readyBox: { position: 'absolute', alignSelf: 'center', alignItems: 'center', gap: 8, backgroundColor: 'rgba(14, 11, 30, 0.82)', borderRadius: 16, padding: 12 },
   bottom: {
     position: 'absolute',
     backgroundColor: colors.overlay,

@@ -26,13 +26,24 @@ export interface RideMapHandle {
   setProgress(coords: [number, number][]): void;
   /** Posición del fantasma (null para ocultarlo). */
   setGhost(pos: { lat: number; lon: number } | null): void;
+  /** Posición y rumbo del ciclista (marcador sobre el mapa). */
+  setRider(pos: { lat: number; lon: number; bearing: number }): void;
+  /** Seguir al ciclista (true) o dejar el mapa libre para explorarlo (false). */
+  setFollow(follow: boolean): void;
+  /** Acercar (+) o alejar (−) la cámara. */
+  zoomBy(delta: number): void;
+  /** Norte arriba (true) o mapa girando con la ruta (false). */
+  setNorthUp(northUp: boolean): void;
 }
 
 export interface RideMapProps {
   route: ProcessedRoute;
   initialCamera: MapCamera;
-  /** Margen superior (px) para colocar al ciclista en el tercio inferior. */
-  focusOffsetTop: number;
+  /** Márgenes (px) que desplazan el punto de seguimiento (dónde queda el ciclista). */
+  focusPadding: { top: number; bottom: number };
+  /** Mapa libre: se puede arrastrar, hacer zoom y girar. */
   interactive?: boolean;
+  /** Dibujar el marcador del ciclista (flecha) sobre el mapa. */
+  riderIcon?: boolean;
   onStyleError?: (message: string) => void;
 }
