@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.3.1 — 2026-11-28
+
 - **Pantalla de rodar más compacta en el móvil**: abajo, un degradado oscuro en lugar de
   cajas, con datos, perfil y pendiente más pequeños (la potencia con su zona en la misma
   línea); tiempo, botones y avisos más pequeños y transparentes; el panel del rodillo y el
