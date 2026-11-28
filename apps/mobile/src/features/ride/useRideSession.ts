@@ -270,7 +270,7 @@ export function useRideSession(
       // Cámara dinámica: más cerca e inclinada en las subidas, más lejos a alta velocidad.
       // Vista desde arriba: sin inclinación y algo más alejada; inclinada: la de Ajustes.
       const top = st.mapView === 'top';
-      const baseZoom = top ? st.cameraZoom - 0.4 : st.cameraZoom;
+      const baseZoom = top ? st.cameraZoom - 1.2 : st.cameraZoom;
       const basePitch = top ? 0 : st.cameraPitch;
       const dyn = st.dynamicCamera
         ? dynamicCameraTarget({ baseZoom, basePitch, grade: snap.route.grade, speedMs: snap.speedMs })

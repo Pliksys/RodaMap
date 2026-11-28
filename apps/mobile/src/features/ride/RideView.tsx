@@ -4,6 +4,7 @@ import { useKeepAwake } from 'expo-keep-awake';
 import { NavigationBar } from 'expo-navigation-bar';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import {
@@ -261,10 +262,10 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const workoutPos = session.workout && workout ? Math.max(0, workout.durationS - session.workout.totalRemainingS) : 0;
 
   const top = settings.mapView === 'top';
-  const dataW = compact ? 252 : 300;
-  const gradeW = compact ? 140 : 166;
+  const dataW = compact ? 218 : 300;
+  const gradeW = compact ? 108 : 166;
   const showProfile = !mapless;
-  const panelsH = compact ? 118 : 156; // alto aproximado de los paneles de abajo
+  const panelsH = compact ? 84 : 156; // alto aproximado de los paneles de abajo
 
   const menuActions: MenuAction[] = [
     ...(s.status === 'riding' ? [{ label: '⏸  Pausa', onPress: session.pause }] : []),
@@ -339,12 +340,14 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       <View style={[styles.center, { top: edge.top }]} pointerEvents="box-none">
         <TimePill elapsedS={s.elapsedS} compact={compact} />
         {session.trainer.source === 'waiting' ? (
-          <Text style={styles.warning}>
+          <Text style={[styles.warning, compact && styles.warningCompact]} numberOfLines={1}>
             Esperando al rodillo{trainerName ? ` (${trainerName})` : ''}… Pedalea para despertarlo; se conecta solo.
           </Text>
         ) : null}
-        {session.trainer.source === 'simulator' ? <Text style={styles.simBadge}>MODO SIMULADOR · los vatios son inventados</Text> : null}
-        {styleWarning ? <Text style={styles.warning}>{styleWarning}</Text> : null}
+        {session.trainer.source === 'simulator' ? (
+          <Text style={[styles.simBadge, compact && { fontSize: 9 }]}>MODO SIMULADOR · los vatios son inventados</Text>
+        ) : null}
+        {styleWarning ? <Text style={[styles.warning, compact && styles.warningCompact]}>{styleWarning}</Text> : null}
       </View>
       <View style={[styles.topRight, { top: edge.top, right: edge.right }]} pointerEvents="box-none">
         <TopControls
@@ -358,7 +361,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
           compact={compact}
         />
         {/* panel del rodillo / simulador / entreno debajo */}
-        <View style={{ marginTop: 8, alignItems: 'flex-end' }} pointerEvents="box-none">
+        <View style={{ marginTop: compact ? 6 : 8, alignItems: 'flex-end' }} pointerEvents="box-none">
           {workout && session.workout ? (
             <WorkoutPanel
               state={session.workout}
@@ -415,6 +418,15 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         </View>
       )}
 
+      {/* abajo: en móvil, un degradado oscuro en lugar de cajas (deja ver el mapa) */}
+      {compact && (
+        <LinearGradient
+          pointerEvents="none"
+          colors={['rgba(10,8,24,0)', 'rgba(10,8,24,0.55)', 'rgba(10,8,24,0.9)']}
+          locations={[0, 0.45, 1]}
+          style={[styles.shade, { height: panelsH + edge.bottom + 36 }]}
+        />
+      )}
       {/* abajo: datos (izquierda), perfil (centro), pendiente (derecha) */}
       <View style={[styles.abs, { left: edge.left, bottom: edge.bottom }]}>
         {editing ? (
@@ -439,19 +451,24 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         )}
       </View>
       {showProfile && (
-        <View style={[hud.card, styles.profile, { left: edge.left + dataW + 10, right: edge.right + gradeW + 10, bottom: edge.bottom }]}>
+        <View
+          style={[
+            compact ? styles.profileCompact : [hud.card, styles.profile],
+            { left: edge.left + dataW + (compact ? 4 : 10), right: edge.right + gradeW + (compact ? 4 : 10), bottom: edge.bottom },
+          ]}
+        >
           <View style={styles.bottomHeader}>
-            <Text style={styles.routeName} numberOfLines={1}>
+            <Text style={[styles.routeName, compact && { fontSize: 9 }]} numberOfLines={1}>
               {workout ? `${workout.name} · ${route.name}` : route.name}
               {session.loop ? ` · vuelta ${s.lap}` : ''}
             </Text>
-            <Text style={styles.remaining}>{Math.round(s.progress * 100)} %</Text>
+            <Text style={[styles.remaining, compact && { fontSize: 9 }]}>{Math.round(s.progress * 100)} %</Text>
           </View>
           {workout && (
             <WorkoutChart
               steps={workout.steps}
               ftpW={settings.ftpW}
-              height={compact ? 40 : 64}
+              height={compact ? 30 : 64}
               elapsedS={workoutPos}
               actualW={session.workoutActualW}
               version={Math.floor(workoutPos)}
@@ -461,16 +478,16 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
           <ElevationProfile
             route={route.data}
             distanceM={s.positionM}
-            height={workout ? (compact ? 20 : 30) : compact ? 38 : 58}
+            height={workout ? (compact ? 14 : 30) : compact ? 34 : 58}
             showLabels={false}
             ghostM={ghostNow ? s.positionM + ghostNow.aheadM : null}
           />
-          <View style={styles.foot}>
-            <Text style={[styles.footNum, compact && { fontSize: 13 }]}>
+          <View style={[styles.foot, compact && { gap: 20, marginTop: 0 }]}>
+            <Text style={[styles.footNum, compact && { fontSize: 11 }]}>
               → {(s.positionM / 1000).toFixed(1).replace('.', ',')}
               <Text style={styles.footDim}> / {(route.data.totalDistanceM / 1000).toFixed(1).replace('.', ',')} km</Text>
             </Text>
-            <Text style={[styles.footNum, compact && { fontSize: 13 }]}>
+            <Text style={[styles.footNum, compact && { fontSize: 11 }]}>
               ↗ {Math.round(s.ascentM)}
               <Text style={styles.footDim}> / {Math.round(route.data.totalAscentM)} m</Text>
             </Text>
@@ -509,6 +526,9 @@ const styles = StyleSheet.create({
   center: { position: 'absolute', left: 0, right: 0, alignItems: 'center', gap: 6 },
   topRight: { position: 'absolute', alignItems: 'flex-end' },
   profile: { position: 'absolute', paddingHorizontal: 12, paddingTop: 6, paddingBottom: 6, gap: 3 },
+  profileCompact: { position: 'absolute', paddingHorizontal: 4, paddingTop: 2, paddingBottom: 3, gap: 1 },
+  shade: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  warningCompact: { fontSize: 10, paddingVertical: 2, paddingHorizontal: 8, opacity: 0.92 },
   foot: { flexDirection: 'row', justifyContent: 'center', gap: 28, marginTop: 2 },
   footNum: { color: colors.text, fontWeight: '900', fontSize: 15, fontVariant: ['tabular-nums'] },
   footDim: { color: colors.textDim, fontWeight: '700' },

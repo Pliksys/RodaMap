@@ -18,6 +18,14 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Pantalla de rodar más compacta en el móvil**: abajo, un degradado oscuro en lugar de
+  cajas, con datos, perfil y pendiente más pequeños (la potencia con su zona en la misma
+  línea); tiempo, botones y avisos más pequeños y transparentes; el panel del rodillo y el
+  del simulador pasan a ser una sola línea (en ERG, − vatios +). En tablet sigue igual.
+- **Mapa más limpio**: satélite **sin nombres de calles** por defecto (en Ajustes → Mapa
+  está "Satélite + calles"), **más alejado** en la vista desde arriba y la ruta y la flecha
+  más finas.
+
 ## 0.3.0 — 2026-11-28
 
 - **Nueva pantalla de rodar**:

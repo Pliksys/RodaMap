@@ -18,10 +18,10 @@ export const RideHints = memo(function RideHints({
 }) {
   if (!climb && !ghost) return null;
   return (
-    <View style={styles.col} pointerEvents="none">
+    <View style={[styles.col, compact && { gap: 4 }]} pointerEvents="none">
       {climb?.kind === 'ahead' && (
-        <View style={[styles.card, { borderLeftColor: gradeColor(climb.climb.avgGrade) }]}>
-          <Text style={styles.title}>⛰️ Subida en {formatDistance(climb.inM, true)}</Text>
+        <View style={[styles.card, compact && styles.cardCompact, { borderLeftColor: gradeColor(climb.climb.avgGrade) }]}>
+          <Text style={[styles.title, compact && { fontSize: 11 }]}>⛰️ Subida en {formatDistance(climb.inM, true)}</Text>
           {!compact && (
             <Text style={styles.sub}>
               {formatDistance(climb.climb.lengthM, true)} al {pct(climb.climb.avgGrade)} · +{Math.round(climb.climb.gainM)} m{cat(climb.climb.category)}
@@ -30,8 +30,8 @@ export const RideHints = memo(function RideHints({
         </View>
       )}
       {climb?.kind === 'on' && (
-        <View style={[styles.card, { borderLeftColor: gradeColor(climb.gradeNow) }]}>
-          <Text style={styles.title}>
+        <View style={[styles.card, compact && styles.cardCompact, { borderLeftColor: gradeColor(climb.gradeNow) }]}>
+          <Text style={[styles.title, compact && { fontSize: 11 }]}>
             ⛰️ Cima en {formatDistance(climb.remainingM, true)} · +{Math.round(climb.remainingGainM)} m
           </Text>
           {!compact && (
@@ -46,8 +46,8 @@ export const RideHints = memo(function RideHints({
         </View>
       )}
       {ghost && (
-        <View style={[styles.card, styles.ghost]}>
-          <Text style={styles.title}>
+        <View style={[styles.card, compact && styles.cardCompact, styles.ghost]}>
+          <Text style={[styles.title, compact && { fontSize: 11 }]}>
             👻{' '}
             {ghost.timeS == null ? (
               'Fantasma: ya llegó'
@@ -73,7 +73,7 @@ export const RideHints = memo(function RideHints({
 });
 
 const styles = StyleSheet.create({
-  col: { gap: 6, alignItems: 'center' },
+  col: { gap: 6, alignItems: 'flex-start' },
   card: {
     backgroundColor: colors.overlay,
     borderRadius: 12,
@@ -83,6 +83,7 @@ const styles = StyleSheet.create({
     gap: 3,
     minWidth: 200,
   },
+  cardCompact: { paddingHorizontal: 8, paddingVertical: 4, borderLeftWidth: 3, borderRadius: 9, minWidth: 0, backgroundColor: 'rgba(14, 11, 30, 0.62)' },
   ghost: { borderLeftColor: colors.violet },
   title: { color: colors.text, fontWeight: '800', fontSize: 14 },
   sub: { color: colors.textDim, fontWeight: '600', fontSize: 12 },

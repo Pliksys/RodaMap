@@ -21,6 +21,30 @@ export const SimulatorPanel = memo(function SimulatorPanel({ profile, ftpW, onAd
     highS: 60,
     lowS: 60,
   };
+  const toggle = () => onProfile(manual ? intervals : { kind: 'manual', powerW: Math.round(ftpW * 0.7) });
+  if (compact) {
+    // Móvil: una línea (simulador · − vatios + · series/manual).
+    return (
+      <View style={styles.chip}>
+        <Text style={styles.chipName}>SIM</Text>
+        {manual ? (
+          <>
+            <Step label="−" onPress={() => onAdjust(-10)} small />
+            <Text style={styles.chipValue}>
+              {profile.powerW}
+              <Text style={styles.chipUnit}> W</Text>
+            </Text>
+            <Step label="+" onPress={() => onAdjust(10)} small />
+          </>
+        ) : (
+          <Text style={styles.chipValue}>{profile.kind === 'intervals' ? `${profile.highW}/${profile.lowW}` : ''}<Text style={styles.chipUnit}> W</Text></Text>
+        )}
+        <Pressable style={styles.chipToggle} onPress={toggle} hitSlop={4}>
+          <Text style={styles.chipToggleText}>{manual ? 'Series' : 'Manual'}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
     <View style={styles.panel}>
       <Text style={styles.title}>SIMULADOR</Text>
@@ -52,15 +76,22 @@ export const SimulatorPanel = memo(function SimulatorPanel({ profile, ftpW, onAd
   );
 });
 
-function Step({ label, onPress }: { label: string; onPress(): void }) {
+function Step({ label, onPress, small }: { label: string; onPress(): void; small?: boolean }) {
   return (
-    <Pressable onPress={onPress} hitSlop={4} style={({ pressed }) => [styles.step, pressed && { opacity: 0.6 }]}>
-      <Text style={styles.stepText}>{label}</Text>
+    <Pressable onPress={onPress} hitSlop={6} style={({ pressed }) => [styles.step, small && styles.stepSmall, pressed && { opacity: 0.6 }]}>
+      <Text style={[styles.stepText, small && { fontSize: 14 }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
+  chip: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(14, 11, 30, 0.62)', borderRadius: 11, paddingHorizontal: 8, paddingVertical: 4 },
+  chipName: { color: colors.textDim, fontSize: 8, fontWeight: '800', letterSpacing: 0.6 },
+  chipValue: { color: colors.power, fontSize: 15, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  chipUnit: { color: colors.textDim, fontSize: 9, fontWeight: '700' },
+  chipToggle: { backgroundColor: colors.surfaceAlt, borderRadius: 7, paddingHorizontal: 7, paddingVertical: 3 },
+  chipToggleText: { color: colors.text, fontSize: 10, fontWeight: '800' },
+  stepSmall: { alignSelf: 'auto', paddingVertical: 2, paddingHorizontal: 9 },
   panel: {
     backgroundColor: colors.overlay,
     borderRadius: 14,
