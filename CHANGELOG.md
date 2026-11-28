@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.3.0 — 2026-11-28
+
 - **Nueva pantalla de rodar**:
   - **Arriba en el centro**: el tiempo en movimiento.
   - **Arriba a la izquierda**: avisos de subida y fantasma.
