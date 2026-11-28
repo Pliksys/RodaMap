@@ -105,8 +105,10 @@ para qué plataforma compilar. Sube la versión, crea la etiqueta y la Release y
 (ver `CHANGELOG.md`). Lo de abajo sirve para recompilar sin cambiar de versión.
 
 
-3. **Actions → iOS TestFlight → Run workflow** (sin marcar la casilla). Lanza la
-   compilación en Expo y la envía sola a TestFlight; te llegará la actualización en la
-   app TestFlight. La compilación se sigue en expo.dev → proyecto `mapride` → *Builds*.
+3. **Actions → iOS TestFlight → Run workflow** (sin marcar la casilla). Por defecto
+   compila en un **Mac de GitHub** (`eas build --local`, gratis en un repositorio público
+   y sin el límite mensual de builds del plan gratuito de Expo; tarda unos 20–30 min) y
+   la sube a TestFlight con `eas submit`. Con *builder = eas* compila en los servidores de
+   Expo (se sigue en expo.dev → proyecto `mapride` → *Builds*; cuenta para el cupo).
 
 El número de compilación lo incrementa Expo automáticamente (`autoIncrement`).
