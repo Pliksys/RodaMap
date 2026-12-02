@@ -23,6 +23,12 @@ Cada PR añade sus cambios en "Sin publicar".
   contraseña no se guarda), subir actividades `.fit` sin duplicados, listar y descargar
   recorridos y leer el entreno del día del calendario. Varios usuarios, cada uno con su
   token. La CI publica la imagen `ghcr.io/pliksys/mapride-backend`.
+- **Garmin Connect en la app** (Perfil o menú → Garmin Connect): dirección del servidor y
+  token de acceso (guardado en el llavero del iPhone), iniciar sesión en Garmin (con
+  código de verificación si lo pide) y desconectar.
+- **Subida automática a Garmin** al guardar cada actividad (se puede desactivar); en el
+  resumen de la actividad se ve si ya está en Garmin o se puede subir/reintentar a mano.
+- Parches del SDK de Expo (58.1.1).
 
 ## 0.3.1 — 2026-11-28
 

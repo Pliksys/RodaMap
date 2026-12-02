@@ -89,6 +89,7 @@ export function MenuDrawer({ visible, left, onClose, onProfile }: Props) {
           <Item icon="trophy" label="Trofeos" onPress={() => go({ pathname: '/logros', params: { tab: 'trofeos' } })} />
           <Item icon="list" label="Actividades" onPress={() => go('/activities')} />
           <Item icon="bluetooth" label="Dispositivos" onPress={() => go('/devices')} />
+          <Item icon="route" label="Garmin Connect" onPress={() => go('/garmin')} />
           <Item icon="gear" label="Ajustes" onPress={() => go('/settings')} />
           <View style={styles.sep} />
           <Item icon="lock" label="Iniciar sesión" hint="Pronto: con el servidor de casa" disabled />

@@ -49,6 +49,10 @@ export interface AppSettings {
   dynamicCamera: boolean;
   /** Competir contra tu mejor vez en la ruta. */
   ghostEnabled: boolean;
+  /** Dirección del servidor de MapRide (backend), p. ej. https://mapride.midominio.com. */
+  backendUrl: string;
+  /** Subir cada actividad a Garmin Connect al guardarla. */
+  garminAutoUpload: boolean;
   /** Media de potencia en pantalla al rodar (s). */
   powerAvgS: 3 | 10;
   /** Datos del panel al rodar, además de la potencia. */
@@ -124,6 +128,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   mapGradeColors: true,
   dynamicCamera: true,
   ghostEnabled: true,
+  backendUrl: '',
+  garminAutoUpload: true,
   powerAvgS: 3,
   rideFields: ['speed', 'hr', 'cadence'],
   mapView: 'top',

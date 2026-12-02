@@ -68,6 +68,14 @@ export default function ProfileTab() {
           <ZonesCard ftpW={s.ftpW} hr={hrProfileFromSettings(s)} onMethod={(m) => void updateSettings(db, { hrZoneMethod: m })} />
 
           <View style={styles.card}>
+            <Text style={styles.cardTitle}>Garmin Connect</Text>
+            <Text style={styles.dim}>
+              {s.backendUrl ? 'Servidor configurado. Sube tus actividades a Garmin al guardarlas.' : 'Conecta con tu servidor de MapRide y tu cuenta de Garmin.'}
+            </Text>
+            <Button title={s.backendUrl ? 'Gestionar Garmin Connect' : 'Configurar Garmin Connect'} variant="secondary" onPress={() => router.push('/garmin')} />
+          </View>
+
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>Dispositivos</Text>
             <DeviceChips />
             <Button title="Gestionar dispositivos" variant="secondary" onPress={() => router.push('/devices')} />

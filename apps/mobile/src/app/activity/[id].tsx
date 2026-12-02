@@ -18,6 +18,7 @@ import {
   type RideSample,
 } from '@mapride/core';
 import { ZoneBars } from '../../components/ZoneBars';
+import { GarminSyncRow } from '../../features/activity/GarminSyncRow';
 import { RoutePreviewMap } from '../../map/maplibre/RoutePreviewMap';
 import { getRoute } from '../../db/routes';
 import { activityTrack } from '../../features/activity/track';
@@ -30,7 +31,7 @@ import { colors } from '../../theme';
 type Activity = ActivitySummary & { samples: RideSample[] };
 
 export default function ActivityScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, upload } = useLocalSearchParams<{ id: string; upload?: string }>();
   const db = useSQLiteContext();
   const [a, setA] = useState<Activity | null>(null);
   const settings = useSettings((st) => st.settings);
@@ -120,9 +121,10 @@ export default function ActivityScreen() {
         <ZoneBars title="Tiempo en zonas de potencia" zones={powerZones(ftpW)} seconds={powerTime} />
         <ZoneBars title="Tiempo en zonas de pulso" zones={hrZones(hrP)} seconds={hrTime} />
       </View>
+      <GarminSyncRow activityId={a.id} auto={upload === '1'} />
       <Text style={styles.dim}>
-        Exporta el .fit para subirlo a Garmin Connect, Strava o TrainingPeaks (se importa como ciclismo virtual). La subida
-        automática a Garmin llega en la fase 4.
+        También puedes exportar el .fit para subirlo a mano a Strava, TrainingPeaks u otras apps (se importa como ciclismo
+        virtual).
       </Text>
       <View style={styles.actions}>
         <Button title={exporting ? 'Generando…' : 'Exportar .fit'} variant="cta" onPress={() => void onExport()} disabled={exporting} />

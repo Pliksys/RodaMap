@@ -164,7 +164,8 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         session.engine.getSamples(),
         useSettings.getState().settings.ftpW,
       );
-      router.replace({ pathname: '/activity/[id]', params: { id } });
+      // upload=1: la pantalla de la actividad la sube a Garmin si está activado.
+      router.replace({ pathname: '/activity/[id]', params: { id, upload: '1' } });
       const beaten = newRecords(bests, previous).filter((r) => r.previous != null);
       const unlocked = newUnlocks(awardsBefore, await useAwards.getState().refresh(db));
       const lines = [
