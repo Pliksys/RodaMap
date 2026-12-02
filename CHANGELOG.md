@@ -18,6 +18,12 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Backend de MapRide** (`backend/`, fase 4): API en Python (FastAPI) que conecta con
+  Garmin Connect: iniciar sesión una vez (con código de verificación si hace falta; la
+  contraseña no se guarda), subir actividades `.fit` sin duplicados, listar y descargar
+  recorridos y leer el entreno del día del calendario. Varios usuarios, cada uno con su
+  token. La CI publica la imagen `ghcr.io/pliksys/mapride-backend`.
+
 ## 0.3.1 — 2026-11-28
 
 - **Pantalla de rodar más compacta en el móvil**: abajo, un degradado oscuro en lugar de
