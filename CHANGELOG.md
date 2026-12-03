@@ -18,6 +18,10 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- CI: compilando en Expo (`builder: eas`), el workflow de iOS espera a que la build
+  termine y a que el envío llegue a App Store Connect; antes salía en verde nada más
+  encargarla.
+
 ## 0.4.0 — 2026-12-03
 
 - **Iniciar sesión al abrir la app**: sin sesión, lo primero es la pantalla de
