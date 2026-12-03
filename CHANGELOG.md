@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.4.0 — 2026-12-03
+
 - **Iniciar sesión al abrir la app**: sin sesión, lo primero es la pantalla de
   Iniciar sesión con Apple (con la dirección del servidor). Si la cuenta está pendiente
   de aprobación o desactivada, se avisa. Con la sesión iniciada la app funciona sin
