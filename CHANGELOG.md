@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.5.0 — 2026-12-03
+
 - **Nueva pantalla de los entrenos estructurados**, más limpia (sin tarjetas):
   - arriba a la izquierda, el bloque actual (cuenta atrás, objetivo, zona y progreso) y
     los siguientes, cada vez más tenues;
