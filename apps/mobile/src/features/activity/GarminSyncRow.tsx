@@ -49,7 +49,7 @@ export function GarminSyncRow({ activityId, auto }: { activityId: string; auto?:
   if (!configured) {
     return (
       <View style={styles.box}>
-        <Text style={styles.dim}>Conecta Garmin Connect para subir tus actividades automáticamente.</Text>
+        <Text style={styles.dim}>Inicia sesión y conecta Garmin Connect para subir tus actividades automáticamente.</Text>
         <Button title="Configurar Garmin" variant="secondary" compact onPress={() => router.push('/garmin')} />
       </View>
     );

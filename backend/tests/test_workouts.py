@@ -1,4 +1,4 @@
-from mapride_backend.config import ConfigError, parse_users
+from mapride_backend.config import ConfigError
 from mapride_backend.workouts import convert_workout
 
 import pytest
@@ -50,14 +50,21 @@ def test_paso_sin_tiempo_tiene_duracion_por_defecto():
     assert convert_workout(w)["steps"][0]["durationS"] == 300
 
 
-def test_usuarios():
-    users = parse_users("# comentario\nana:" + "a" * 30 + "\n\nbea : " + "b" * 30 + "\n")
-    assert users == {"a" * 30: "ana", "b" * 30: "bea"}
-    # en una sola línea (campo de 1Password)
-    assert parse_users("ana:" + "a" * 30 + ", bea:" + "b" * 30) == {"a" * 30: "ana", "b" * 30: "bea"}
+def test_config():
+    from mapride_backend.config import Settings, normalize_db_url
+
+    assert normalize_db_url("postgresql://u:p@h:5432/app") == "postgresql+psycopg://u:p@h:5432/app"
     with pytest.raises(ConfigError):
-        parse_users("ana:corto")
-    with pytest.raises(ConfigError):
-        parse_users("Ana Maria:" + "a" * 30)
-    with pytest.raises(ConfigError):
-        parse_users("ana:" + "a" * 30 + "\nana:" + "b" * 30)
+        Settings(database_url="sqlite://", encryption_secret="corto")
+
+
+def test_cifrado():
+    from mapride_backend.crypto import Cipher
+
+    c = Cipher("x" * 40)
+    blob = c.encrypt("hola", "garmin:1")
+    assert c.decrypt(blob, "garmin:1") == "hola"
+    with pytest.raises(Exception):
+        c.decrypt(blob, "garmin:2")  # no sirve en otra fila
+    with pytest.raises(Exception):
+        Cipher("y" * 40).decrypt(blob, "garmin:1")  # ni con otra clave

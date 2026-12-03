@@ -43,7 +43,7 @@ async function setSync(db: SQLiteDatabase, id: string, s: Omit<GarminSync, 'sync
  */
 export async function uploadActivityToGarmin(db: SQLiteDatabase, backendUrl: string, activityId: string, ftpW: number): Promise<GarminSync> {
   const cfg = await backendConfig(backendUrl);
-  if (!cfg) throw new BackendError('Configura el servidor de MapRide en Garmin Connect (Perfil).', 'not_configured');
+  if (!cfg) throw new BackendError('Inicia sesión en Perfil → Cuenta y Garmin.', 'not_configured');
   const a = await getActivity(db, activityId);
   if (!a) throw new BackendError('Actividad no encontrada', 'not_found');
   const bytes = encodeActivityFit({ samples: a.samples, includePosition: a.routeId != null, ftpW });

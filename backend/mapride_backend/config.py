@@ -1,55 +1,48 @@
-"""Configuración por variables de entorno (sin secretos en el código)."""
+"""Configuración por variables de entorno (los secretos vienen del clúster, nunca de git)."""
 
 from __future__ import annotations
 
 import os
-import re
 from dataclasses import dataclass
-from pathlib import Path
-
-USER_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
-MIN_TOKEN_LEN = 24
 
 
 class ConfigError(ValueError):
     pass
 
 
-def parse_users(raw: str) -> dict[str, str]:
-    """Usuarios y tokens de acceso de la app: `nombre:token`, uno por línea o
-    separados por comas o punto y coma (un campo de 1Password es de una sola línea).
-
-    Las entradas vacías y las que empiezan por `#` se ignoran. Devuelve token → usuario.
-    """
-    out: dict[str, str] = {}
-    names: set[str] = set()
-    for n, line in enumerate(re.split(r"[\n;,]", raw), 1):
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        if ":" not in line:
-            raise ConfigError(f"MAPRIDE_USERS entrada {n}: falta ':' (formato nombre:token)")
-        name, token = (p.strip() for p in line.split(":", 1))
-        if not USER_RE.match(name):
-            raise ConfigError(f"MAPRIDE_USERS entrada {n}: nombre no válido (a-z, 0-9, - y _)")
-        if len(token) < MIN_TOKEN_LEN:
-            raise ConfigError(f"MAPRIDE_USERS entrada {n}: el token debe tener al menos {MIN_TOKEN_LEN} caracteres")
-        if name in names:
-            raise ConfigError(f"MAPRIDE_USERS entrada {n}: usuario repetido")
-        if token in out:
-            raise ConfigError(f"MAPRIDE_USERS entrada {n}: token repetido")
-        names.add(name)
-        out[token] = name
-    return out
+MIN_SECRET_LEN = 32
 
 
 @dataclass(frozen=True)
 class Settings:
-    data_dir: Path
-    users: dict[str, str]
+    #: URL de PostgreSQL (o sqlite:// en pruebas).
+    database_url: str
+    #: Secreto del que se deriva la clave de cifrado de las sesiones de Garmin.
+    encryption_secret: str
+    #: Identificador de la app en Apple (aud del token de "Iniciar sesión con Apple").
+    apple_audience: str = "com.pliksys.mapride"
+    #: Duración de las sesiones de la app (días sin usarla).
+    session_days: int = 180
+
+    def __post_init__(self) -> None:
+        if len(self.encryption_secret) < MIN_SECRET_LEN:
+            raise ConfigError(f"MAPRIDE_ENCRYPTION_SECRET debe tener al menos {MIN_SECRET_LEN} caracteres")
+        if not self.database_url:
+            raise ConfigError("Falta MAPRIDE_DATABASE_URL")
 
     @staticmethod
     def from_env() -> "Settings":
-        data_dir = Path(os.environ.get("MAPRIDE_DATA_DIR", "/data"))
-        users = parse_users(os.environ.get("MAPRIDE_USERS", ""))
-        return Settings(data_dir=data_dir, users=users)
+        return Settings(
+            database_url=normalize_db_url(os.environ.get("MAPRIDE_DATABASE_URL", "")),
+            encryption_secret=os.environ.get("MAPRIDE_ENCRYPTION_SECRET", ""),
+            apple_audience=os.environ.get("MAPRIDE_APPLE_AUDIENCE", "com.pliksys.mapride"),
+            session_days=int(os.environ.get("MAPRIDE_SESSION_DAYS", "180")),
+        )
+
+
+def normalize_db_url(url: str) -> str:
+    """CloudNativePG da `postgresql://…`; SQLAlchemy con psycopg 3 quiere `postgresql+psycopg://`."""
+    for prefix in ("postgresql://", "postgres://"):
+        if url.startswith(prefix):
+            return "postgresql+psycopg://" + url[len(prefix):]
+    return url

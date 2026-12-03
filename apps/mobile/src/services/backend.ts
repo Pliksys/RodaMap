@@ -1,12 +1,12 @@
 import * as SecureStore from 'expo-secure-store';
 
 /**
- * Cliente del backend de MapRide (fase 4: Garmin Connect).
- * El token de acceso se guarda en el llavero del sistema (SecureStore), no en
- * la base de datos de la app.
+ * Cliente del backend de MapRide (fase 4: cuenta con Apple y Garmin Connect).
+ * La sesión (tras iniciar sesión con Apple) se guarda en el llavero del sistema
+ * (SecureStore), no en la base de datos de la app.
  */
 
-const TOKEN_KEY = 'mapride.backend.token';
+const TOKEN_KEY = 'mapride.backend.session';
 const TIMEOUT_MS = 25_000;
 
 export class BackendError extends Error {
@@ -37,7 +37,7 @@ export async function backendConfig(url: string): Promise<BackendConfig | null> 
   return u && token ? { url: u, token } : null;
 }
 
-async function call<T>(cfg: BackendConfig, path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(cfg: { url: string; token?: string }, path: string, init: RequestInit = {}): Promise<T> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
   let res: Response;
@@ -45,7 +45,7 @@ async function call<T>(cfg: BackendConfig, path: string, init: RequestInit = {})
     res = await fetch(`${cfg.url}${path}`, {
       ...init,
       signal: ctrl.signal,
-      headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/json', ...(init.headers ?? {}) },
+      headers: { ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}), Accept: 'application/json', ...(init.headers ?? {}) },
     });
   } catch {
     throw new BackendError(
@@ -68,16 +68,28 @@ async function call<T>(cfg: BackendConfig, path: string, init: RequestInit = {})
     } catch {
       /* respuesta sin JSON */
     }
-    if (res.status === 401 && code === 'unauthorized') message = 'Token de acceso no válido';
+    if (res.status === 401 && code === 'unauthorized') message = 'La sesión ha caducado: vuelve a iniciar sesión';
     throw new BackendError(message, code, res.status);
   }
   const type = res.headers.get('content-type') ?? '';
   return (type.includes('json') ? await res.json() : await res.text()) as T;
 }
 
+export interface AppUser {
+  id: number;
+  email: string | null;
+  name: string | null;
+  status: 'active' | 'pending' | 'disabled';
+  isAdmin: boolean;
+}
+
 export interface Me {
-  user: string;
+  user: AppUser;
   garmin: { connected: boolean; displayName: string | null };
+}
+
+export interface AdminUser extends AppUser {
+  createdAt: string;
 }
 
 export type LoginResult = { status: 'connected'; displayName: string | null } | { status: 'mfa_required'; mfaSession: string };
@@ -98,7 +110,18 @@ export interface GarminCourse {
 }
 
 export const backend = {
+  /** Cambia el token de "Iniciar sesión con Apple" por una sesión del servidor. */
+  signInWithApple: (url: string, identityToken: string, fullName: string | null) =>
+    call<{ sessionToken: string; user: AppUser }>({ url: url.trim().replace(/\/+$/, '') }, '/v1/auth/apple', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identityToken, fullName }),
+    }),
+  signOut: (c: BackendConfig) => call<{ status: string }>(c, '/v1/auth/logout', { method: 'POST' }),
   me: (c: BackendConfig) => call<Me>(c, '/v1/me'),
+  adminUsers: (c: BackendConfig) => call<AdminUser[]>(c, '/v1/admin/users'),
+  adminSet: (c: BackendConfig, id: number, action: 'approve' | 'disable') =>
+    call<{ status: string }>(c, `/v1/admin/users/${id}/${action}`, { method: 'POST' }),
   garminLogin: (c: BackendConfig, email: string, password: string) =>
     call<LoginResult>(c, '/v1/garmin/login', {
       method: 'POST',
