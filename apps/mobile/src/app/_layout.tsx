@@ -9,6 +9,7 @@ import { formatError, installGlobalErrorHandler, takeLastError } from '../diagno
 import { ErrorScreen } from '../diagnostics/ErrorScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DATABASE_NAME, initDatabase } from '../db/init';
+import { AuthGate } from '../features/account/AuthGate';
 import { colors } from '../theme';
 
 const theme = {
@@ -108,10 +109,12 @@ export default function RootLayout() {
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
             <Stack.Screen name="garmin" options={{ title: 'Cuenta y Garmin' }} />
+            <Stack.Screen name="garmin-courses" options={{ title: 'Recorridos de Garmin' }} />
             <Stack.Screen name="usuarios" options={{ title: 'Usuarios' }} />
             <Stack.Screen name="logros" options={{ title: 'Logros y trofeos' }} />
             <Stack.Screen name="personalizacion" options={{ title: 'Personalización' }} />
           </Stack>
+          <AuthGate />
         </SQLiteProvider>
       </Suspense>
       <LoadingOverlay ready={dbReady} />

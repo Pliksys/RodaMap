@@ -90,6 +90,61 @@ const MIGRATIONS: string[] = [
   ALTER TABLE activities ADD COLUMN garmin_synced_at INTEGER;
   ALTER TABLE activities ADD COLUMN garmin_error TEXT;
   `,
+  // v7: copia en el servidor. Los triggers anotan en sync_outbox cada cambio de
+  // lo que se sincroniza (actividades, rutas importadas, entrenos propios,
+  // favoritas de las rutas precargadas y ajustes); al aplicar lo que baja del
+  // servidor se pone sync_meta.applying = 1 para no volver a anotarlo.
+  `
+  CREATE TABLE IF NOT EXISTS sync_outbox (
+    kind TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (kind, item_id)
+  );
+  CREATE TABLE IF NOT EXISTS sync_meta (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    applying INTEGER NOT NULL DEFAULT 0,
+    cursor INTEGER NOT NULL DEFAULT 0,
+    user_id INTEGER
+  );
+  INSERT OR IGNORE INTO sync_meta (id) VALUES (1);
+  CREATE TRIGGER sync_activities_ins AFTER INSERT ON activities
+    WHEN (SELECT applying FROM sync_meta) = 0
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('activity', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_activities_upd AFTER UPDATE ON activities
+    WHEN (SELECT applying FROM sync_meta) = 0
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('activity', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_activities_del AFTER DELETE ON activities
+    WHEN (SELECT applying FROM sync_meta) = 0
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('activity', OLD.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_routes_ins AFTER INSERT ON routes
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.origin = 'imported'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('route', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_routes_upd AFTER UPDATE ON routes
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.origin = 'imported'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('route', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_routes_del AFTER DELETE ON routes
+    WHEN (SELECT applying FROM sync_meta) = 0 AND OLD.origin = 'imported'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('route', OLD.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_routes_fav AFTER UPDATE OF favorite ON routes
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.origin = 'builtin'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('fav', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_workouts_ins AFTER INSERT ON workouts
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.origin != 'builtin'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('workout', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_workouts_upd AFTER UPDATE ON workouts
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.origin != 'builtin'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('workout', NEW.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_workouts_del AFTER DELETE ON workouts
+    WHEN (SELECT applying FROM sync_meta) = 0 AND OLD.origin != 'builtin'
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('workout', OLD.id, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_settings_ins AFTER INSERT ON settings
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.key IN ('appSettings', 'activePlan')
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('setting', NEW.key, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  CREATE TRIGGER sync_settings_upd AFTER UPDATE ON settings
+    WHEN (SELECT applying FROM sync_meta) = 0 AND NEW.key IN ('appSettings', 'activePlan')
+    BEGIN INSERT OR REPLACE INTO sync_outbox (kind, item_id, changed_at) VALUES ('setting', NEW.key, CAST((julianday('now') - 2440587.5) * 86400000 AS INTEGER)); END;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

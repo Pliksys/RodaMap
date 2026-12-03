@@ -15,6 +15,7 @@ import { useTraining } from '../../features/plans/useTraining';
 import { hrProfileFromSettings, useSettings } from '../../state/settings';
 import { colors } from '../../theme';
 import { appVersionLabel } from '../../util/version';
+import { useAccount } from '../../state/account';
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium' });
 
@@ -25,10 +26,12 @@ export default function ProfileTab() {
   const updateSettings = useSettings((st) => st.update);
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const training = useTraining(90);
+  const dataVersion = useAccount((st) => st.dataVersion);
   useFocusEffect(
     useCallback(() => {
       void listActivities(db).then(setActivities);
-    }, [db]),
+      // dataVersion: recarga al llegar datos del servidor
+    }, [db, dataVersion]),
   );
   const totals = activities.reduce(
     (t, a) => ({ time: t.time + a.elapsedS, dist: t.dist + a.distanceM, asc: t.asc + a.ascentM }),

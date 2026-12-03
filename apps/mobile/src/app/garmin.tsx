@@ -1,26 +1,27 @@
-import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Button } from '../components/Button';
-import { backend, backendConfig, BackendError, setBackendToken, type BackendConfig, type Me } from '../services/backend';
+import { backend, backendConfig, type BackendConfig, type Me } from '../services/backend';
+import { pendingCount } from '../services/sync';
+import { useAccount } from '../state/account';
 import { useSettings } from '../state/settings';
 import { colors } from '../theme';
 
 type Phase = 'idle' | 'checking' | 'working' | 'mfa';
 
-/** Cuenta de MapRide (Iniciar sesión con Apple) y conexión con Garmin Connect. */
+/** Cuenta de MapRide (sesión con Apple, copia de los datos) y conexión con Garmin Connect. */
 export default function AccountScreen() {
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
   const update = (patch: Parameters<ReturnType<typeof useSettings.getState>['update']>[1]) => void useSettings.getState().update(db, patch);
+  const account = useAccount();
 
-  const [url, setUrl] = useState(settings.backendUrl);
   const [me, setMe] = useState<Me | null>(null);
+  const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>('idle');
-  const [appleOk, setAppleOk] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [mfaSession, setMfaSession] = useState<string | null>(null);
@@ -29,16 +30,12 @@ export default function AccountScreen() {
   const refresh = useCallback(async () => {
     setError(null);
     const cfg = await backendConfig(useSettings.getState().settings.backendUrl);
-    if (!cfg) {
-      setMe(null);
-      return;
-    }
+    if (!cfg) return setMe(null);
     setPhase('checking');
     try {
       setMe(await backend.me(cfg));
     } catch (e) {
       setMe(null);
-      if (e instanceof BackendError && e.code === 'unauthorized') await setBackendToken('');
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setPhase('idle');
@@ -46,19 +43,12 @@ export default function AccountScreen() {
   }, []);
 
   useEffect(() => {
-    void AppleAuthentication.isAvailableAsync().then(setAppleOk);
     void refresh();
   }, [refresh]);
 
-  const saveUrl = (): string | null => {
-    const u = url.trim().replace(/\/+$/, '');
-    if (!/^https:\/\/[^\s/]+/.test(u)) {
-      Alert.alert('Dirección no válida', 'Escribe la dirección del servidor, empezando por https://');
-      return null;
-    }
-    update({ backendUrl: u });
-    return u;
-  };
+  useEffect(() => {
+    void pendingCount(db).then(setPending);
+  }, [db, account.syncing]);
 
   const run = async (fn: (cfg: BackendConfig) => Promise<void>) => {
     setError(null);
@@ -74,42 +64,15 @@ export default function AccountScreen() {
     }
   };
 
-  const signIn = async () => {
-    const u = saveUrl();
-    if (!u) return;
-    setError(null);
-    try {
-      const cred = await AppleAuthentication.signInAsync({
-        requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
-      });
-      if (!cred.identityToken) throw new Error('Apple no devolvió el token');
-      const fullName = cred.fullName ? AppleAuthentication.formatFullName(cred.fullName) || null : null;
-      setPhase('working');
-      const r = await backend.signInWithApple(u, cred.identityToken, fullName);
-      await setBackendToken(r.sessionToken);
-      await refresh();
-    } catch (e) {
-      if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return;
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setPhase((p) => (p === 'working' ? 'idle' : p));
-    }
-  };
-
   const signOut = () =>
-    Alert.alert('Cerrar sesión', 'Tu cuenta de Garmin sigue conectada en el servidor.', [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Cerrar sesión',
-        style: 'destructive',
-        onPress: () =>
-          void run(async (cfg) => {
-            await backend.signOut(cfg).catch(() => undefined);
-            await setBackendToken('');
-            setMe(null);
-          }),
-      },
-    ]);
+    Alert.alert(
+      'Cerrar sesión',
+      'Tus datos se quedan en este móvil y en el servidor. Para volver a usar la app tendrás que iniciar sesión.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Cerrar sesión', style: 'destructive', onPress: () => void account.signOut(db).then(() => router.replace('/')) },
+      ],
+    );
 
   const garminLogin = () =>
     run(async (cfg) => {
@@ -140,53 +103,29 @@ export default function AccountScreen() {
 
   const busy = phase === 'checking' || phase === 'working';
   const user = me?.user;
-  const active = user?.status === 'active';
+  const active = account.status === 'active';
   const connected = me?.garmin.connected ?? false;
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
       <View style={styles.card}>
         <Text style={styles.title}>Cuenta de MapRide</Text>
-        {user ? (
-          <>
-            <Text style={styles.ok}>✓ {user.name || user.email || 'Sesión iniciada'}</Text>
-            {user.email && user.name ? <Text style={styles.dim}>{user.email}</Text> : null}
-            {user.status === 'pending' && (
-              <Text style={styles.warn}>Tu cuenta está pendiente de aprobación por el administrador.</Text>
-            )}
-            {user.status === 'disabled' && <Text style={styles.error}>Tu cuenta está desactivada.</Text>}
-            {user.isAdmin && <Button title="Usuarios" variant="secondary" onPress={() => router.push('/usuarios')} />}
-            <Button title="Cerrar sesión" variant="ghost" onPress={signOut} disabled={busy} />
-          </>
-        ) : (
-          <>
-            <Text style={styles.dim}>
-              Tu servidor de casa guarda tu cuenta y hace de puente con Garmin. Funciona en la red de casa o con la VPN activa.
-            </Text>
-            <Text style={styles.label}>Servidor</Text>
-            <TextInput
-              style={styles.input}
-              value={url}
-              onChangeText={setUrl}
-              placeholder="https://mapride.tudominio.com"
-              placeholderTextColor={colors.textDim}
-              autoCapitalize="none"
-              autoCorrect={false}
-              keyboardType="url"
-            />
-            {Platform.OS === 'ios' && appleOk ? (
-              <AppleAuthentication.AppleAuthenticationButton
-                buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
-                buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-                cornerRadius={12}
-                style={styles.apple}
-                onPress={() => void signIn()}
-              />
-            ) : (
-              <Text style={styles.dim}>Iniciar sesión con Apple solo está disponible en iPhone y iPad.</Text>
-            )}
-          </>
-        )}
+        <Text style={styles.ok}>✓ {user?.name || user?.email || account.user?.name || 'Sesión iniciada'}</Text>
+        {user?.email && user.name ? <Text style={styles.dim}>{user.email}</Text> : null}
+        <Text style={styles.dim}>Servidor: {settings.backendUrl}</Text>
+        <Text style={styles.dim}>
+          {account.syncing
+            ? 'Sincronizando…'
+            : account.syncError
+              ? `Sin sincronizar: ${account.syncError}`
+              : account.lastSyncAt
+                ? `Datos guardados en el servidor · última sincronización ${new Date(account.lastSyncAt).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}`
+                : 'Datos guardados en el servidor'}
+          {pending > 0 && !account.syncing ? ` · ${pending} cambios pendientes` : ''}
+        </Text>
+        <Button title="Sincronizar ahora" variant="secondary" onPress={() => void account.sync(db)} disabled={account.syncing} />
+        {(user?.isAdmin ?? account.user?.isAdmin) && <Button title="Usuarios" variant="secondary" onPress={() => router.push('/usuarios')} />}
+        <Button title="Cerrar sesión" variant="ghost" onPress={signOut} disabled={busy || account.syncing} />
         {busy && <ActivityIndicator color={colors.accent} />}
       </View>
 
@@ -259,11 +198,8 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderRadius: 14, padding: 14, gap: 10 },
   title: { color: colors.text, fontWeight: '800', fontSize: 16 },
   dim: { color: colors.textDim, fontSize: 13 },
-  label: { color: colors.textDim, fontSize: 12, fontWeight: '700' },
   input: { backgroundColor: colors.surfaceAlt, color: colors.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 15 },
-  apple: { height: 46, width: '100%' },
   ok: { color: colors.ok, fontWeight: '700' },
-  warn: { color: colors.cta, fontWeight: '700' },
   error: { color: colors.danger, fontWeight: '600', textAlign: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
   rowLabel: { color: colors.text, fontWeight: '600', flex: 1 },

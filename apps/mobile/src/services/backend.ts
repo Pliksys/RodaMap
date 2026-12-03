@@ -1,4 +1,5 @@
 import * as SecureStore from 'expo-secure-store';
+import type { WorkoutStep } from '@mapride/core';
 
 /**
  * Cliente del backend de MapRide (fase 4: cuenta con Apple y Garmin Connect).
@@ -109,6 +110,30 @@ export interface GarminCourse {
   createdDate: string | null;
 }
 
+export interface ScheduledWorkout {
+  scheduledId: number | null;
+  date: string;
+  title: string;
+  workout: { name: string; description?: string; format: 'mapride'; steps: WorkoutStep[] };
+}
+
+export type SyncKind = 'activity' | 'route' | 'workout' | 'setting' | 'fav';
+
+export interface SyncItem {
+  kind: SyncKind;
+  id: string;
+  /** Hora del cambio en el móvil (ms). */
+  updatedAt: number;
+  deleted: boolean;
+  data: Record<string, unknown> | null;
+}
+
+export interface SyncPage {
+  items: SyncItem[];
+  cursor: number;
+  more: boolean;
+}
+
 export const backend = {
   /** Cambia el token de "Iniciar sesión con Apple" por una sesión del servidor. */
   signInWithApple: (url: string, identityToken: string, fullName: string | null) =>
@@ -143,6 +168,15 @@ export const backend = {
     form.append('externalId', externalId);
     return call<UploadResult>(c, '/v1/garmin/activities', { method: 'POST', body: form });
   },
+  syncPull: (c: BackendConfig, since: number) => call<SyncPage>(c, `/v1/sync?since=${since}`),
+  syncPush: (c: BackendConfig, items: SyncItem[]) =>
+    call<{ applied: number; rev: number }>(c, '/v1/sync', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items }),
+    }),
   courses: (c: BackendConfig) => call<GarminCourse[]>(c, '/v1/garmin/courses'),
   courseGpx: (c: BackendConfig, id: number) => call<string>(c, `/v1/garmin/courses/${id}/gpx`),
+  /** Entrenos de ciclismo del calendario de Garmin para un día (YYYY-MM-DD). */
+  scheduledWorkouts: (c: BackendConfig, date: string) => call<ScheduledWorkout[]>(c, `/v1/garmin/workouts/scheduled?date=${date}`),
 };

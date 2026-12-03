@@ -15,15 +15,19 @@ import { FormCard } from '../../features/home/FormCard';
 import { useTraining } from '../../features/plans/useTraining';
 import { libraryWorkoutId } from '../../db/plan';
 import { Tile } from '../../features/home/Tile';
+import { useGarminToday } from '../../features/home/useGarminToday';
+import { saveScheduledWorkout } from '../../services/garmin-import';
 import { RouteCard } from '../../features/routes/RouteCard';
 import { useEstimate } from '../../features/routes/useEstimate';
 import { pickAndImportRoute } from '../../services/import-route';
 import { useDevices } from '../../state/devices';
 import { useSettings } from '../../state/settings';
 import { colors } from '../../theme';
+import { useAccount } from '../../state/account';
 
 const dateFmt = new Intl.DateTimeFormat('es-ES', { weekday: 'short', day: 'numeric', month: 'short' });
 const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+const startOfDay = (ms: number) => new Date(ms).setHours(0, 0, 0, 0);
 
 export default function HomeTab() {
   const db = useSQLiteContext();
@@ -37,12 +41,15 @@ export default function HomeTab() {
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [workouts, setWorkouts] = useState<WorkoutRecord[]>([]);
   const training = useTraining(60);
+  const garminToday = useGarminToday();
 
+  const dataVersion = useAccount((s) => s.dataVersion);
   const reload = useCallback(() => {
     void listRoutes(db).then(setRoutes);
     void listActivities(db).then(setActivities);
     void listWorkouts(db).then(setWorkouts);
-  }, [db]);
+    // dataVersion: recarga al llegar datos del servidor
+  }, [db, dataVersion]);
   useFocusEffect(reload);
 
   const now = Date.now();
@@ -84,6 +91,32 @@ export default function HomeTab() {
 
       {/* Tarjetas grandes */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 14 }}>
+        {garminToday.map((g) => {
+          const durS = g.workout.steps.reduce((t, st) => t + st.durationS, 0);
+          const savedId = `import:garmin-${g.scheduledId ?? g.date}`;
+          const done = activities.some((a) => a.workoutId === savedId && a.startedAt >= startOfDay(now));
+          const open = async () => {
+            const id = await saveScheduledWorkout(db, g);
+            router.push({ pathname: '/workout/[id]', params: { id } });
+          };
+          return (
+            <Pressable key={savedId} onPress={() => void open()}>
+              <Gradient name="blue" style={[styles.hero, { width: heroW * 0.85, height: heroH }]}>
+                <Text style={styles.kicker}>HOY · GARMIN CONNECT</Text>
+                <Text style={[styles.heroTitle, compact && { fontSize: 24 }]} numberOfLines={2}>
+                  {done ? '¡Hecho! 💪' : g.title}
+                </Text>
+                <Text style={styles.heroStats}>
+                  {done ? `${g.title} · ` : ''}
+                  {formatDuration(durS)} · {g.workout.steps.length} pasos · en ERG
+                </Text>
+                <View style={styles.heroFooter}>
+                  {!done && <Button title="Entrenar" variant="cta" compact onPress={() => void open()} />}
+                </View>
+              </Gradient>
+            </Pressable>
+          );
+        })}
         {training.plan && (() => {
           const p = training.plan;
           const session = p.todaySession ?? p.next;

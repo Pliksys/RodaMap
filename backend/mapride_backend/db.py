@@ -1,7 +1,8 @@
 """Base de datos (PostgreSQL en el clúster; SQLite en los tests).
 
 Tablas pequeñas: usuarios (Iniciar sesión con Apple), sesiones de la app,
-cuenta de Garmin (tokens cifrados) y registro de actividades subidas.
+cuenta de Garmin (tokens cifrados), registro de actividades subidas y los
+datos de la app sincronizados (actividades, rutas, entrenos y ajustes).
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     LargeBinary,
     MetaData,
@@ -68,6 +70,24 @@ uploads = Table(
     Column("external_id", String(80), primary_key=True),
     Column("garmin_activity_id", BigInteger),
     Column("uploaded_at", DateTime(timezone=True), nullable=False, default=utcnow),
+)
+
+
+# Datos de la app: un registro por elemento (JSON comprimido con gzip).
+# `updated_at` es la hora del cambio en el móvil (ms): gana el más reciente.
+# `rev` es un contador del servidor que crece con cada cambio, para bajar solo
+# lo nuevo (`GET /v1/sync?since=<rev>`).
+sync_items = Table(
+    "sync_items",
+    metadata,
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True),
+    Column("kind", String(16), primary_key=True),
+    Column("item_id", String(120), primary_key=True),
+    Column("rev", BigInteger, nullable=False),
+    Column("updated_at", BigInteger, nullable=False),
+    Column("deleted", Boolean, nullable=False, default=False),
+    Column("data", LargeBinary),
+    Index("sync_items_user_rev", "user_id", "rev"),
 )
 
 

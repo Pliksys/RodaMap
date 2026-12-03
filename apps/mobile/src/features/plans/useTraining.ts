@@ -13,6 +13,7 @@ import {
 } from '@mapride/core';
 import { listActivities, type ActivitySummary } from '../../db/activities';
 import { getActivePlan, libraryWorkoutId, type ActivePlan } from '../../db/plan';
+import { useAccount } from '../../state/account';
 
 /**
  * Estado de entrenamiento compartido por Inicio, Entrena y Perfil:
@@ -23,10 +24,12 @@ export function useTraining(fitnessDays = 90) {
   const [activities, setActivities] = useState<ActivitySummary[]>([]);
   const [active, setActive] = useState<ActivePlan | null>(null);
 
+  const dataVersion = useAccount((s) => s.dataVersion);
   const reload = useCallback(() => {
     void listActivities(db).then(setActivities);
     void getActivePlan(db).then(setActive);
-  }, [db]);
+    // dataVersion: recarga al llegar datos del servidor
+  }, [db, dataVersion]);
   useFocusEffect(reload);
 
   const now = Date.now();
