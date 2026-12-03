@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.3.2 — 2026-12-03
+
 - **Backend de MapRide** (`backend/`, fase 4): API en Python (FastAPI) con PostgreSQL.
   **Iniciar sesión con Apple** (el primer usuario es el administrador; los demás quedan
   pendientes hasta que los apruebe) y conexión con Garmin Connect: iniciar sesión en
