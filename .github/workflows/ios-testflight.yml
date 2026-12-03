@@ -89,6 +89,10 @@ jobs:
         if: ${{ !inputs.setup_credentials && (inputs.builder || 'github') == 'github' }}
         working-directory: apps/mobile
         env:
+          # Con la clave de App Store Connect, EAS puede activar capacidades nuevas
+          # en el App ID (p. ej. Iniciar sesión con Apple) y regenerar el perfil.
+          EXPO_ASC_KEY_ID: ${{ vars.ASC_KEY_ID || '6T27WJH4MW' }}
+          EXPO_ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID || '684db48a-fd30-474f-83b9-db588dd2ea6b' }}
           EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'W2N7FJ937J' }}
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
         run: eas build --platform ios --profile production --local --non-interactive --output "$RUNNER_TEMP/MapRide.ipa"
