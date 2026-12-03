@@ -18,6 +18,19 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Nueva pantalla de los entrenos estructurados**, más limpia (sin tarjetas):
+  - arriba a la izquierda, el bloque actual (cuenta atrás, objetivo, zona y progreso) y
+    los siguientes, cada vez más tenues;
+  - abajo, tu potencia frente al objetivo con un indicador de desvío, la gráfica de
+    todo el entreno con tu potencia encima (**roja** donde te pasas y **azul** donde te
+    quedas corto) y los controles de intensidad, ERG y saltar bloque;
+  - cuenta atrás grande en los últimos 5 segundos de cada bloque con el siguiente
+    objetivo.
+- **Paisaje animado de perfil** en los entrenos sin ruta: montañas y árboles en capas
+  que pasan a tu velocidad, el ciclista pedaleando a tu cadencia (con el color de tu
+  maillot), líneas de velocidad en las series duras y un cielo que va del atardecer a la
+  noche según avanza el entreno.
+
 - CI: compilando en Expo (`builder: eas`), el workflow de iOS espera a que la build
   termine y a que el envío llegue a App Store Connect; antes salía en verde nada más
   encargarla.
