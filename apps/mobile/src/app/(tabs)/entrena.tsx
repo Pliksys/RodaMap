@@ -14,6 +14,7 @@ import { WorkoutCard } from '../../features/workouts/WorkoutCard';
 import { pickAndImportWorkout } from '../../services/import-workout';
 import { useSettings } from '../../state/settings';
 import { colors, type GradientName } from '../../theme';
+import { useAccount } from '../../state/account';
 
 type Duration = 'all' | 'short' | 'mid' | 'long';
 const DURATIONS: { id: Duration; label: string; f: Pick<WorkoutFilter, 'minMinutes' | 'maxMinutes'> }[] = [
@@ -48,9 +49,11 @@ export default function TrainTab() {
   const [duration, setDuration] = useState<Duration>('all');
   const { plan } = useTraining(7);
 
+  const dataVersion = useAccount((s) => s.dataVersion);
   const reload = useCallback(() => {
     void listWorkouts(db).then(setAll);
-  }, [db]);
+    // dataVersion: recarga al llegar datos del servidor
+  }, [db, dataVersion]);
   useFocusEffect(reload);
 
   const mine = all.filter((w) => w.origin !== 'builtin');

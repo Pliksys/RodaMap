@@ -18,6 +18,23 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Iniciar sesión al abrir la app**: sin sesión, lo primero es la pantalla de
+  Iniciar sesión con Apple (con la dirección del servidor). Si la cuenta está pendiente
+  de aprobación o desactivada, se avisa. Con la sesión iniciada la app funciona sin
+  conexión.
+- **Tus datos, guardados en tu servidor**: actividades completas, rutas importadas,
+  entrenos creados o importados, rutas favoritas, ajustes (FTP, peso, zonas, avatar…) y
+  el plan activo. Se sincronizan al abrir la app, al volver a ella y cada 2 minutos;
+  si reinstalas o cambias de móvil, al iniciar sesión se recupera todo. Si cambias lo
+  mismo en dos sitios, gana el cambio más reciente. Estado y "Sincronizar ahora" en
+  Cuenta y Garmin.
+- **Recorridos de Garmin Connect**: botón **Garmin** en Rutas para importar tus
+  recorridos de ciclismo como rutas.
+- **Entreno del día de Garmin** en Inicio: los entrenos de ciclismo programados hoy en
+  tu calendario de Garmin (Garmin Coach, tu entrenador…), listos para rodar en ERG.
+- Backend 0.3.0: `GET/POST /v1/sync` (copia de los datos de la app, comprimida, por
+  usuario) y respuestas comprimidas con gzip.
+
 ## 0.3.2 — 2026-12-03
 
 - **Backend de MapRide** (`backend/`, fase 4): API en Python (FastAPI) con PostgreSQL.

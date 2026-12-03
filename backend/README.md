@@ -13,8 +13,11 @@ Puente entre la app y **Garmin Connect** (librería
 - **Subir actividades** (`.fit`) a Garmin, sin duplicados.
 - **Recorridos** de Garmin (lista y GPX) para importarlos como rutas.
 - **Entreno del día** del calendario de Garmin, en el formato de MapRide.
+- **Copia de los datos de la app** (actividades, rutas importadas, entrenos, ajustes,
+  favoritas), para recuperarlos al reinstalar o cambiar de móvil.
 
-Datos en **PostgreSQL** (usuarios, sesiones, cuenta de Garmin cifrada, subidas). Las
+Datos en **PostgreSQL** (usuarios, sesiones, cuenta de Garmin cifrada, subidas y los
+datos de la app comprimidos con gzip). Las
 sesiones se guardan por su hash.
 
 ## API
@@ -30,6 +33,8 @@ Las de Garmin exigen además un usuario **activo** (aprobado).
 | GET | `/v1/me` | Usuario (estado, admin) y si Garmin está conectado |
 | GET | `/v1/admin/users` | (admin) Usuarios |
 | POST | `/v1/admin/users/{id}/approve` · `/disable` | (admin) Aprobar o desactivar |
+| GET | `/v1/sync?since=<cursor>` | Cambios de los datos de la app desde `cursor` → `{items, cursor, more}` |
+| POST | `/v1/sync` | `{items: [{kind, id, updatedAt, deleted, data}]}` (actividad, ruta, entreno, ajuste, favorita); gana el `updatedAt` más reciente |
 | POST | `/v1/garmin/login` | `{email, password}` → `connected` o `mfa_required` + `mfaSession` |
 | POST | `/v1/garmin/mfa` | `{mfaSession, code}` → `connected` |
 | DELETE | `/v1/garmin/session` | Desconectar Garmin (borra los tokens) |

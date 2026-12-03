@@ -1,11 +1,13 @@
 """API HTTP de MapRide (FastAPI).
 
-Autenticación: cabecera `Authorization: Bearer <token>`; cada token es de un
-usuario (variable MAPRIDE_USERS). Todo lo de Garmin va bajo /v1/garmin.
+Autenticación: Iniciar sesión con Apple (`/v1/auth/apple`) devuelve un token de
+sesión que la app manda en `Authorization: Bearer <token>`. Los datos de la app
+van bajo /v1/sync y todo lo de Garmin bajo /v1/garmin.
 """
 
 
 import datetime as dt
+import json
 import logging
 import re
 import tempfile
@@ -13,6 +15,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import Response
 from garminconnect import GarminConnectAuthenticationError, GarminConnectConnectionError, GarminConnectTooManyRequestsError
 from pydantic import BaseModel, Field
@@ -25,12 +28,14 @@ from .apple import AppleTokenVerifier, AppleVerifier, InvalidAppleToken
 from .config import Settings
 from .crypto import Cipher
 from .db import make_engine, uploads, utcnow
+from .sync import KINDS, MAX_ITEM_BYTES, Item, Sync
 from .garmin import ClientFactory, GarminConnector, MfaSessionNotFound, NotConnected, default_factory
 from .workouts import WorkoutConversionError, convert_workout, is_cycling
 
 log = logging.getLogger("mapride")
 MAX_FIT_BYTES = 20 * 1024 * 1024
 EXTERNAL_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]{1,80}$")
+ITEM_ID_RE = re.compile(r"^[A-Za-z0-9_.:@-]{1,120}$")
 
 
 class AppleBody(BaseModel):
@@ -42,6 +47,18 @@ class AppleBody(BaseModel):
 class LoginBody(BaseModel):
     email: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=1, max_length=200)
+
+
+class SyncItemBody(BaseModel):
+    kind: str
+    id: str
+    updatedAt: int = Field(ge=0)
+    deleted: bool = False
+    data: Any = None
+
+
+class PushBody(BaseModel):
+    items: list[SyncItemBody] = Field(max_length=500)
 
 
 class MfaBody(BaseModel):
@@ -59,7 +76,9 @@ def create_app(
     accounts = Accounts(engine, settings.session_days)
     garmin = GarminConnector(engine, Cipher(settings.encryption_secret), factory)
     verify_apple = apple_verifier or AppleTokenVerifier(settings.apple_audience)
+    sync = Sync(engine)
     app = FastAPI(title="MapRide backend", version=__version__)
+    app.add_middleware(GZipMiddleware, minimum_size=2048)
 
     def bearer(authorization: Annotated[str | None, Header()] = None) -> str:
         return (authorization or "").removeprefix("Bearer ").strip()
@@ -126,6 +145,22 @@ def create_app(
     def me(user: Me) -> dict[str, Any]:
         acc = garmin.account(user.id) if user.status == "active" else None
         return {"user": user.public(), "garmin": {"connected": acc is not None, "displayName": acc["displayName"] if acc else None}}
+
+    # --- datos de la app (copia en el servidor) ------------------------------------
+    @app.get("/v1/sync")
+    def sync_pull(user: Active, since: Annotated[int, Query(ge=0)] = 0) -> dict[str, Any]:
+        return sync.pull(user.id, since)
+
+    @app.post("/v1/sync")
+    def sync_push(body: PushBody, user: Active) -> dict[str, Any]:
+        items = []
+        for it in body.items:
+            if it.kind not in KINDS or not ITEM_ID_RE.match(it.id):
+                raise HTTPException(422, detail={"code": "bad_item", "message": f"Elemento no válido: {it.kind}/{it.id}"})
+            if not it.deleted and (it.data is None or len(json.dumps(it.data)) > MAX_ITEM_BYTES):
+                raise HTTPException(422, detail={"code": "bad_item", "message": f"Datos no válidos: {it.kind}/{it.id}"})
+            items.append(Item(it.kind, it.id, it.updatedAt, it.deleted, it.data))
+        return sync.push(user.id, items)
 
     # --- administración ---------------------------------------------------------
     @app.get("/v1/admin/users")

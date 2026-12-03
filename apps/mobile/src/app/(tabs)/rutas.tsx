@@ -10,6 +10,7 @@ import { RouteCard } from '../../features/routes/RouteCard';
 import { useEstimate } from '../../features/routes/useEstimate';
 import { pickAndImportRoute } from '../../services/import-route';
 import { colors } from '../../theme';
+import { useAccount } from '../../state/account';
 
 type Category = 'todas' | 'favoritas' | RouteCategory;
 const CATEGORIES: Category[] = ['todas', 'favoritas', 'puertos', 'valencia-alicante', 'circuitos', 'triatlon', 'importadas'];
@@ -34,9 +35,11 @@ export default function RoutesTab() {
   const [query, setQuery] = useState('');
   const [importing, setImporting] = useState(false);
 
+  const dataVersion = useAccount((s) => s.dataVersion);
   const reload = useCallback(() => {
     listRoutes(db).then(setRoutes).catch((e) => Alert.alert('Error', String(e)));
-  }, [db]);
+    // dataVersion: recarga al llegar datos del servidor
+  }, [db, dataVersion]);
   useFocusEffect(reload);
 
   const visible = useMemo(() => {
@@ -93,6 +96,7 @@ export default function RoutesTab() {
           />
         </View>
         <Button title="Desde mi ubicación" variant="secondary" compact onPress={() => router.push('/route/round-trip')} />
+        <Button title="Garmin" variant="secondary" compact onPress={() => router.push('/garmin-courses')} />
         <Button title={importing ? 'Importando…' : 'Importar'} compact onPress={onImport} disabled={importing} />
       </View>
 
