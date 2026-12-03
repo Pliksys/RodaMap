@@ -36,7 +36,8 @@ jobs:
   ios:
     # En un Mac para la compilación local; en Linux si compila Expo.
     runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'ubuntu-latest' }}
-    timeout-minutes: 90
+    # En Expo la cola del plan gratuito (compilar y enviar) puede tardar más.
+    timeout-minutes: ${{ inputs.builder == 'eas' && 240 || 90 }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -116,4 +117,15 @@ jobs:
           EXPO_ASC_ISSUER_ID: ${{ vars.ASC_ISSUER_ID || '684db48a-fd30-474f-83b9-db588dd2ea6b' }}
           EXPO_APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID || 'W2N7FJ937J' }}
           EXPO_APPLE_TEAM_TYPE: INDIVIDUAL
-        run: eas build --platform ios --profile production --non-interactive --auto-submit --no-wait
+        # Espera a que Expo compile y a que el envío llegue a App Store Connect: el
+        # trabajo solo sale en verde si la build está de verdad camino de TestFlight.
+        run: |
+          eas build --platform ios --profile production --non-interactive --wait --json > "$RUNNER_TEMP/build.json"
+          BUILD_ID=$(jq -r '.[0].id' "$RUNNER_TEMP/build.json")
+          STATUS=$(jq -r '.[0].status' "$RUNNER_TEMP/build.json")
+          echo "Build $BUILD_ID: $STATUS"
+          if [ "$STATUS" != "FINISHED" ]; then
+            echo "::error::La compilación en Expo terminó en $STATUS"
+            exit 1
+          fi
+          eas submit --platform ios --profile production --id "$BUILD_ID" --non-interactive --wait
