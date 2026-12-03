@@ -107,6 +107,8 @@ export default function RootLayout() {
             <Stack.Screen name="route/round-trip" options={{ title: 'Ruta desde mi ubicación' }} />
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
+            <Stack.Screen name="garmin" options={{ title: 'Cuenta y Garmin' }} />
+            <Stack.Screen name="usuarios" options={{ title: 'Usuarios' }} />
             <Stack.Screen name="logros" options={{ title: 'Logros y trofeos' }} />
             <Stack.Screen name="personalizacion" options={{ title: 'Personalización' }} />
           </Stack>

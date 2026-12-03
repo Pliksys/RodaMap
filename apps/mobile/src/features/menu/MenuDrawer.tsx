@@ -91,7 +91,7 @@ export function MenuDrawer({ visible, left, onClose, onProfile }: Props) {
           <Item icon="bluetooth" label="Dispositivos" onPress={() => go('/devices')} />
           <Item icon="gear" label="Ajustes" onPress={() => go('/settings')} />
           <View style={styles.sep} />
-          <Item icon="lock" label="Iniciar sesión" hint="Pronto: con el servidor de casa" disabled />
+          <Item icon="lock" label="Cuenta y Garmin" hint="Iniciar sesión con Apple · Garmin Connect" onPress={() => go('/garmin')} />
           <View style={styles.footer}>
             <Wordmark size={18} />
             <Text style={styles.version}>{appVersionLabel()}</Text>

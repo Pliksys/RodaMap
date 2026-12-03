@@ -83,6 +83,13 @@ const MIGRATIONS: string[] = [
   ALTER TABLE activities ADD COLUMN tss REAL;
   ALTER TABLE activities ADD COLUMN bests TEXT;
   `,
+  // v6: sincronización con Garmin Connect (fase 4)
+  `
+  ALTER TABLE activities ADD COLUMN garmin_status TEXT;      -- 'uploaded' | 'duplicate' | 'error'
+  ALTER TABLE activities ADD COLUMN garmin_activity_id TEXT;
+  ALTER TABLE activities ADD COLUMN garmin_synced_at INTEGER;
+  ALTER TABLE activities ADD COLUMN garmin_error TEXT;
+  `,
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {

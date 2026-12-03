@@ -20,7 +20,8 @@
       },
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "com.pliksys.mapride",
@@ -69,7 +70,9 @@
           "resizeMode": "contain",
           "backgroundColor": "#120f24"
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-apple-authentication"
     ],
     "experiments": {
       "typedRoutes": true

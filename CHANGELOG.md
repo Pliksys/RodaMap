@@ -18,6 +18,21 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Backend de MapRide** (`backend/`, fase 4): API en Python (FastAPI) con PostgreSQL.
+  **Iniciar sesión con Apple** (el primer usuario es el administrador; los demás quedan
+  pendientes hasta que los apruebe) y conexión con Garmin Connect: iniciar sesión en
+  Garmin una vez (con código de verificación si hace falta; la contraseña no se guarda y
+  la sesión de Garmin va **cifrada**), subir actividades `.fit` sin duplicados, listar y
+  descargar recorridos y leer el entreno del día. La CI publica la imagen
+  `ghcr.io/pliksys/mapride-backend`.
+- **Cuenta y Garmin en la app** (Perfil o menú → Cuenta y Garmin): dirección del
+  servidor, **Iniciar sesión con Apple** (la sesión se guarda en el llavero del iPhone),
+  conectar Garmin (con código de verificación si lo pide) y, para el administrador, la
+  lista de **usuarios** para aprobarlos o desactivarlos.
+- **Subida automática a Garmin** al guardar cada actividad (se puede desactivar); en el
+  resumen de la actividad se ve si ya está en Garmin o se puede subir/reintentar a mano.
+- Parches del SDK de Expo (58.1.1).
+
 ## 0.3.1 — 2026-11-28
 
 - **Pantalla de rodar más compacta en el móvil**: abajo, un degradado oscuro en lugar de
