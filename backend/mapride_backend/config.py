@@ -16,27 +16,28 @@ class ConfigError(ValueError):
 
 
 def parse_users(raw: str) -> dict[str, str]:
-    """Usuarios y tokens de acceso de la app: una línea por usuario, `nombre:token`.
+    """Usuarios y tokens de acceso de la app: `nombre:token`, uno por línea o
+    separados por comas o punto y coma (un campo de 1Password es de una sola línea).
 
-    Las líneas vacías y las que empiezan por `#` se ignoran. Devuelve token → usuario.
+    Las entradas vacías y las que empiezan por `#` se ignoran. Devuelve token → usuario.
     """
     out: dict[str, str] = {}
     names: set[str] = set()
-    for n, line in enumerate(raw.splitlines(), 1):
+    for n, line in enumerate(re.split(r"[\n;,]", raw), 1):
         line = line.strip()
         if not line or line.startswith("#"):
             continue
         if ":" not in line:
-            raise ConfigError(f"MAPRIDE_USERS línea {n}: falta ':' (formato nombre:token)")
+            raise ConfigError(f"MAPRIDE_USERS entrada {n}: falta ':' (formato nombre:token)")
         name, token = (p.strip() for p in line.split(":", 1))
         if not USER_RE.match(name):
-            raise ConfigError(f"MAPRIDE_USERS línea {n}: nombre no válido (a-z, 0-9, - y _)")
+            raise ConfigError(f"MAPRIDE_USERS entrada {n}: nombre no válido (a-z, 0-9, - y _)")
         if len(token) < MIN_TOKEN_LEN:
-            raise ConfigError(f"MAPRIDE_USERS línea {n}: el token debe tener al menos {MIN_TOKEN_LEN} caracteres")
+            raise ConfigError(f"MAPRIDE_USERS entrada {n}: el token debe tener al menos {MIN_TOKEN_LEN} caracteres")
         if name in names:
-            raise ConfigError(f"MAPRIDE_USERS línea {n}: usuario repetido")
+            raise ConfigError(f"MAPRIDE_USERS entrada {n}: usuario repetido")
         if token in out:
-            raise ConfigError(f"MAPRIDE_USERS línea {n}: token repetido")
+            raise ConfigError(f"MAPRIDE_USERS entrada {n}: token repetido")
         names.add(name)
         out[token] = name
     return out

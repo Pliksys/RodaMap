@@ -53,6 +53,8 @@ def test_paso_sin_tiempo_tiene_duracion_por_defecto():
 def test_usuarios():
     users = parse_users("# comentario\nana:" + "a" * 30 + "\n\nbea : " + "b" * 30 + "\n")
     assert users == {"a" * 30: "ana", "b" * 30: "bea"}
+    # en una sola línea (campo de 1Password)
+    assert parse_users("ana:" + "a" * 30 + ", bea:" + "b" * 30) == {"a" * 30: "ana", "b" * 30: "bea"}
     with pytest.raises(ConfigError):
         parse_users("ana:corto")
     with pytest.raises(ConfigError):

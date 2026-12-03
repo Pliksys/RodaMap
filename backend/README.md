@@ -36,7 +36,7 @@ Errores: `{"detail": {"code": "...", "message": "..."}}`. Códigos de Garmin:
 
 | Variable | Defecto | |
 |---|---|---|
-| `MAPRIDE_USERS` | — | Una línea por usuario: `nombre:token` (token de ≥ 24 caracteres, p. ej. `openssl rand -hex 32`). **Secreto**: viene del gestor de secretos del clúster, nunca de git. |
+| `MAPRIDE_USERS` | — | `nombre:token` por usuario, uno por línea o separados por comas (token de ≥ 24 caracteres, p. ej. `openssl rand -hex 32`). **Secreto**: viene del gestor de secretos del clúster, nunca de git. |
 | `MAPRIDE_DATA_DIR` | `/data` | Volumen persistente: `users/<nombre>/garmin/` (tokens) y `uploads.json` |
 
 Puerto 8080. Una sola réplica (las sesiones de verificación en dos pasos están en memoria).
