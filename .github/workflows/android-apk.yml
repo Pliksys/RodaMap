@@ -21,7 +21,8 @@ on:
 
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    # Runner del clúster con el Android SDK (imagen actions-runner-android de Pliksys/docker)
+    runs-on: skynet-android
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
