@@ -15,6 +15,9 @@ Renovate (`renovate.json`) abre los lunes de madrugada los PRs de actualización
 - **Versión automática**: al fusionarse un PR de Renovate con `release:patch`, el job
   `image` sube el patch de `backend/pyproject.toml` en master y publica
   `ghcr.io/pliksys/mapride-backend:<versión>`.
+- **Despliegue**: el job `deploy` abre y fusiona el PR que sube `appVersion` en Pliksys/helm
+  (secreto `HELM_DEPLOY_TOKEN`); helm comprueba el despliegue y revierte si falla
+  (`docs/despliegues.md` en Pliksys/helm).
 - La app móvil no sale sola: sus cambios van en la siguiente Release (Actions → Release).
 - Expo/React Native: actualizar con `npx expo install --fix` (versiones del SDK) y
   probar en el móvil antes de fusionar.
