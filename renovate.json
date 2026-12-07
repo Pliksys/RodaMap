@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "timezone": "Europe/Madrid",
+  "schedule": ["before 6am on monday"],
+  "minimumReleaseAge": "3 days",
+  "platformAutomerge": false,
+  "packageRules": [
+    {
+      "description": "Minor/patch: un PR semanal que se fusiona solo si pasa la CI (ci.yml y, si toca el backend, tests y smoke de backend.yml)",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "groupName": "dependencias",
+      "automerge": true
+    },
+    {
+      "description": "Dependencias de la imagen del backend: PR aparte con release:patch, que al fusionarse saca versión patch del backend (job image de backend.yml)",
+      "matchUpdateTypes": ["minor", "patch", "pin", "digest"],
+      "matchFileNames": ["backend/**"],
+      "matchDepTypes": ["project.dependencies", "final", "stage"],
+      "groupName": "dependencias del backend",
+      "labels": ["dependencias", "release:patch"],
+      "automerge": true
+    },
+    {
+      "description": "Expo, React Native y módulos nativos de la app: van con el SDK de Expo (npx expo install --fix) y no se pueden probar en iOS. Un PR para revisar, sin automerge",
+      "matchFileNames": ["apps/mobile/**"],
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/*",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/*",
+        "@maplibre/maplibre-react-native"
+      ],
+      "groupName": "Expo y React Native",
+      "labels": ["dependencias", "revisar"],
+      "automerge": false
+    },
+    {
+      "description": "Versiones mayores: un PR cada una, sin automerge",
+      "matchUpdateTypes": ["major"],
+      "automerge": false
+    }
+  ]
+}
