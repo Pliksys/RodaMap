@@ -34,8 +34,9 @@ on:
 
 jobs:
   ios:
-    # En un Mac para la compilación local; en Linux si compila Expo.
-    runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'ubuntu-latest' }}
+    # En un Mac de GitHub para la compilación local (minutos de macOS: cuentan x10 en
+    # el cupo de Actions); si compila Expo, en los runners del clúster (skynet).
+    runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'skynet' }}
     # En Expo la cola del plan gratuito (compilar y enviar) puede tardar más.
     timeout-minutes: ${{ inputs.builder == 'eas' && 240 || 90 }}
     steps:
