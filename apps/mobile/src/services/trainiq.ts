@@ -42,7 +42,7 @@ export interface TrainiqWorkout {
 export class TrainiqError extends Error {
   constructor(
     message: string,
-    readonly code: 'network' | 'not_connected' | 'cancelled' | 'auth' | 'server',
+    readonly code: 'network' | 'not_connected' | 'cancelled' | 'auth' | 'server' | 'not_found',
   ) {
     super(message);
   }
@@ -168,8 +168,29 @@ async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     await SecureStore.deleteItemAsync(TOKENS_KEY);
     throw new TrainiqError('Trainiq ha retirado el permiso: vuelve a conectarlo.', 'not_connected');
   }
-  if (!res.ok) throw new TrainiqError(`Trainiq respondió ${res.status}.`, 'server');
+  if (!res.ok) throw new TrainiqError(`Trainiq respondió ${res.status}.`, res.status === 404 ? 'not_found' : 'server');
   return res.status === 204 ? (undefined as T) : ((await res.json()) as T);
+}
+
+/** Datos del ciclista en Trainiq (Trainiq manda: MapRide los copia en sus ajustes). */
+export interface TrainiqAthlete {
+  ftp: number | null;
+  weightKg: number | null;
+  maxHr: number | null;
+  restHr: number | null;
+}
+
+export async function trainiqAthlete(): Promise<TrainiqAthlete> {
+  try {
+    return await api<TrainiqAthlete>('/api/mapride/athlete');
+  } catch (e) {
+    // Trainiq anterior a 0.18.0: sin ese endpoint, el FTP llega con los entrenos.
+    if (e instanceof TrainiqError && e.code === 'not_found') {
+      const r = await trainiqWorkouts();
+      return { ftp: r.ftp, weightKg: null, maxHr: null, restHr: null };
+    }
+    throw e;
+  }
 }
 
 /** Entrenos de bici estructurados de Trainiq (por defecto, de ayer a 14 días vista). */

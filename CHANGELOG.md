@@ -18,6 +18,11 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Datos del ciclista desde Trainiq:** con Trainiq conectado, al abrir la app se copian
+  tu FTP, peso y pulso máximo y en reposo (Trainiq manda), así las zonas, el ERG y la
+  simulación usan los mismos datos. Se puede desactivar o forzar en **Perfil → Trainiq**.
+  Con Trainiq anterior a 0.18.0 solo se copia el FTP.
+
 - **Conector de Claude (MCP):** Claude puede leer tus actividades (con los bloques de
   cada entreno y su cumplimiento), rutas importadas, entrenos propios, perfil y curva de
   potencia, desde claude.ai o la app de Claude y desde cualquier sitio. Se autoriza con
