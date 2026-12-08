@@ -134,6 +134,13 @@ export interface SyncPage {
   more: boolean;
 }
 
+export interface ClaudeConnection {
+  clientId: string;
+  name: string;
+  connectedAt: string;
+  lastUsedAt: string | null;
+}
+
 export const backend = {
   /** Cambia el token de "Iniciar sesión con Apple" por una sesión del servidor. */
   signInWithApple: (url: string, identityToken: string, fullName: string | null) =>
@@ -179,4 +186,9 @@ export const backend = {
   courseGpx: (c: BackendConfig, id: number) => call<string>(c, `/v1/garmin/courses/${id}/gpx`),
   /** Entrenos de ciclismo del calendario de Garmin para un día (YYYY-MM-DD). */
   scheduledWorkouts: (c: BackendConfig, date: string) => call<ScheduledWorkout[]>(c, `/v1/garmin/workouts/scheduled?date=${date}`),
+  /** Código de 6 cifras (5 min) para autorizar el conector de Claude. */
+  claudeLinkCode: (c: BackendConfig) => call<{ code: string; expiresAt: string }>(c, '/v1/claude/link-code', { method: 'POST' }),
+  claudeConnections: (c: BackendConfig) => call<{ connections: ClaudeConnection[]; mcpUrl: string }>(c, '/v1/claude/connections'),
+  claudeRevoke: (c: BackendConfig, clientId: string) =>
+    call<{ status: string }>(c, `/v1/claude/connections/${encodeURIComponent(clientId)}`, { method: 'DELETE' }),
 };

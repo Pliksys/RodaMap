@@ -14,9 +14,9 @@ import tempfile
 from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Request, UploadFile
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import Response
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from garminconnect import GarminConnectAuthenticationError, GarminConnectConnectionError, GarminConnectTooManyRequestsError
 from pydantic import BaseModel, Field
 
@@ -29,6 +29,10 @@ from .config import Settings
 from .crypto import Cipher
 from .db import make_engine, uploads, utcnow
 from .sync import KINDS, MAX_ITEM_BYTES, Item, Sync
+from .library import Library
+from .mcp import McpServer
+from .oauth import OAuth, OAuthError, RateLimiter
+from .oauth_pages import authorize_page, error_page
 from .garmin import ClientFactory, GarminConnector, MfaSessionNotFound, NotConnected, default_factory
 from .workouts import WorkoutConversionError, convert_workout, is_cycling
 
@@ -77,6 +81,11 @@ def create_app(
     garmin = GarminConnector(engine, Cipher(settings.encryption_secret), factory)
     verify_apple = apple_verifier or AppleTokenVerifier(settings.apple_audience)
     sync = Sync(engine)
+    oauth = OAuth(engine)
+    mcp = McpServer(Library(engine, settings.timezone))
+    limit_auth = RateLimiter(10, 60)  # intentos de código por IP y minuto
+    limit_token = RateLimiter(30, 60)
+    limit_register = RateLimiter(20, 3600)
     app = FastAPI(title="MapRide backend", version=__version__)
     app.add_middleware(GZipMiddleware, minimum_size=2048)
 
@@ -293,6 +302,194 @@ def create_app(
                 continue
             out.append({"scheduledId": it.get("id"), "date": it.get("date"), "title": it.get("title") or workout["name"], "workout": workout})
         return out
+
+    # --- conector de Claude: OAuth 2.1 + MCP (lo único publicado a internet) -----------
+    def client_ip(request: Request) -> str:
+        return request.headers.get("cf-connecting-ip") or (request.client.host if request.client else "?")
+
+    def base_url(request: Request) -> str:
+        if settings.public_url:
+            return settings.public_url
+        proto = request.headers.get("x-forwarded-proto") or request.url.scheme
+        host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+        return f"{proto}://{host}"
+
+    def oauth_error(e: OAuthError) -> JSONResponse:
+        return JSONResponse(e.body(), status_code=e.status, headers={"Cache-Control": "no-store"})
+
+    def resource_metadata(request: Request) -> dict[str, Any]:
+        base = base_url(request)
+        return {
+            "resource": f"{base}/mcp",
+            "authorization_servers": [base],
+            "scopes_supported": ["mapride:read"],
+            "bearer_methods_supported": ["header"],
+            "resource_name": "MapRide",
+        }
+
+    @app.get("/.well-known/oauth-protected-resource")
+    @app.get("/.well-known/oauth-protected-resource/mcp")
+    def well_known_resource(request: Request) -> dict[str, Any]:
+        return resource_metadata(request)
+
+    @app.get("/.well-known/oauth-authorization-server")
+    def well_known_auth_server(request: Request) -> dict[str, Any]:
+        base = base_url(request)
+        return {
+            "issuer": base,
+            "authorization_endpoint": f"{base}/oauth/authorize",
+            "token_endpoint": f"{base}/oauth/token",
+            "registration_endpoint": f"{base}/oauth/register",
+            "response_types_supported": ["code"],
+            "grant_types_supported": ["authorization_code", "refresh_token"],
+            "code_challenge_methods_supported": ["S256"],
+            "token_endpoint_auth_methods_supported": ["none"],
+            "scopes_supported": ["mapride:read"],
+        }
+
+    @app.post("/oauth/register", status_code=201)
+    async def oauth_register(request: Request) -> Any:
+        if not limit_register.allow(client_ip(request)):
+            return JSONResponse({"error": "too_many_requests", "error_description": "Demasiados registros"}, status_code=429)
+        try:
+            meta = await request.json()
+        except ValueError:
+            return oauth_error(OAuthError("invalid_client_metadata", "JSON no válido"))
+        if not isinstance(meta, dict):
+            return oauth_error(OAuthError("invalid_client_metadata", "JSON no válido"))
+        try:
+            return JSONResponse(oauth.register_client(meta), status_code=201)
+        except OAuthError as e:
+            return oauth_error(e)
+
+    AUTH_FIELDS = ("client_id", "redirect_uri", "state", "code_challenge", "code_challenge_method", "scope", "resource")
+
+    def check_authorize(p: dict[str, str]) -> tuple[Any, str | None]:
+        """Valida la petición. Devuelve (cliente, error que se redirige) o lanza ValueError (error sin redirección)."""
+        client = oauth.client(p.get("client_id", ""))
+        if client is None:
+            raise ValueError("Cliente desconocido: vuelve a añadir el conector en Claude.")
+        if p.get("redirect_uri") not in client.redirect_uris:
+            raise ValueError("La dirección de vuelta no está registrada para este cliente.")
+        if p.get("response_type", "code") != "code":
+            return client, "unsupported_response_type"
+        if not p.get("code_challenge") or p.get("code_challenge_method") != "S256":
+            return client, "invalid_request"
+        return client, None
+
+    def redirect_with(uri: str, params: dict[str, str]) -> RedirectResponse:
+        from urllib.parse import urlencode
+
+        sep = "&" if "?" in uri else "?"
+        return RedirectResponse(uri + sep + urlencode({k: v for k, v in params.items() if v}), status_code=303)
+
+    @app.get("/oauth/authorize")
+    def oauth_authorize_form(request: Request) -> Response:
+        p = dict(request.query_params)
+        try:
+            client, err = check_authorize(p)
+        except ValueError as e:
+            return HTMLResponse(error_page(str(e)), status_code=400)
+        if err:
+            return redirect_with(p["redirect_uri"], {"error": err, "state": p.get("state", "")})
+        hidden = {k: p[k] for k in AUTH_FIELDS if p.get(k)}
+        return HTMLResponse(authorize_page(client.name or "Claude", hidden), headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
+
+    @app.post("/oauth/authorize")
+    async def oauth_authorize_submit(request: Request) -> Response:
+        form = await request.form()
+        p = {k: str(v) for k, v in form.items() if isinstance(v, str)}
+        try:
+            client, err = check_authorize(p)
+        except ValueError as e:
+            return HTMLResponse(error_page(str(e)), status_code=400)
+        if err:
+            return redirect_with(p["redirect_uri"], {"error": err, "state": p.get("state", "")})
+        hidden = {k: p[k] for k in AUTH_FIELDS if p.get(k)}
+        headers = {"Cache-Control": "no-store", "X-Frame-Options": "DENY"}
+        if not limit_auth.allow(client_ip(request)):
+            return HTMLResponse(authorize_page(client.name or "Claude", hidden, "Demasiados intentos: espera un minuto."), status_code=429, headers=headers)
+        user_id = oauth.use_link_code(p.get("link_code", ""))
+        user = accounts.get(user_id) if user_id is not None else None
+        if user is None or user.status != "active":
+            return HTMLResponse(
+                authorize_page(client.name or "Claude", hidden, "El código no es válido o ha caducado. Genera otro en la app."),
+                status_code=400,
+                headers=headers,
+            )
+        code = oauth.new_auth_code(client.client_id, user.id, p["redirect_uri"], p["code_challenge"])
+        log.info("Claude conectado: usuario %s, cliente %s", user.id, client.client_id)
+        return redirect_with(p["redirect_uri"], {"code": code, "state": p.get("state", "")})
+
+    @app.post("/oauth/token")
+    async def oauth_token(request: Request) -> Response:
+        if not limit_token.allow(client_ip(request)):
+            return JSONResponse({"error": "too_many_requests", "error_description": "Demasiadas peticiones"}, status_code=429)
+        form = await request.form()
+        f = {k: str(v) for k, v in form.items() if isinstance(v, str)}
+        client_id = f.get("client_id", "")
+        if oauth.client(client_id) is None:
+            return oauth_error(OAuthError("invalid_client", "Cliente desconocido", 401))
+        try:
+            if f.get("grant_type") == "authorization_code":
+                tokens = oauth.exchange_code(client_id, f.get("code", ""), f.get("redirect_uri", ""), f.get("code_verifier", ""))
+            elif f.get("grant_type") == "refresh_token":
+                tokens = oauth.refresh(client_id, f.get("refresh_token", ""))
+            else:
+                raise OAuthError("unsupported_grant_type", "grant_type no soportado")
+        except OAuthError as e:
+            return oauth_error(e)
+        return JSONResponse(tokens, headers={"Cache-Control": "no-store"})
+
+    def mcp_unauthorized(request: Request, description: str) -> JSONResponse:
+        meta = f"{base_url(request)}/.well-known/oauth-protected-resource"
+        return JSONResponse(
+            {"error": "invalid_token", "error_description": description},
+            status_code=401,
+            headers={"WWW-Authenticate": f'Bearer resource_metadata="{meta}", error="invalid_token"'},
+        )
+
+    @app.post("/mcp")
+    async def mcp_endpoint(request: Request) -> Response:
+        token = (request.headers.get("authorization") or "").removeprefix("Bearer ").strip()
+        owner = oauth.verify_access(token) if token else None
+        if owner is None:
+            return mcp_unauthorized(request, "Hace falta autorizar el conector")
+        user = accounts.get(owner.user_id)
+        if user is None or user.status != "active":
+            return mcp_unauthorized(request, "La cuenta de MapRide no está activa")
+        try:
+            msg = await request.json()
+        except ValueError:
+            return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "JSON no válido"}}, status_code=400)
+        if isinstance(msg, list):
+            return JSONResponse({"jsonrpc": "2.0", "id": None, "error": {"code": -32600, "message": "No se admiten lotes"}}, status_code=400)
+        reply = mcp.handle(user.id, msg)
+        if reply is None:
+            return Response(status_code=202)
+        return JSONResponse(reply)
+
+    @app.get("/mcp")
+    @app.delete("/mcp")
+    def mcp_no_stream() -> Response:
+        # Sin estado: no hay canal de eventos del servidor ni sesiones que cerrar.
+        return Response(status_code=405, headers={"Allow": "POST"})
+
+    # --- conector de Claude desde la app ----------------------------------------------
+    @app.post("/v1/claude/link-code")
+    def claude_link_code(user: Active) -> dict[str, Any]:
+        code, expires = oauth.new_link_code(user.id)
+        return {"code": code, "expiresAt": expires.isoformat()}
+
+    @app.get("/v1/claude/connections")
+    def claude_connections(user: Active) -> dict[str, Any]:
+        return {"connections": oauth.connections(user.id), "mcpUrl": f"{settings.public_url or 'https://mapride.pliksys.com'}/mcp"}
+
+    @app.delete("/v1/claude/connections/{client_id}")
+    def claude_revoke(client_id: str, user: Active) -> dict[str, Any]:
+        if not oauth.revoke(user.id, client_id):
+            raise HTTPException(404, detail={"code": "not_found", "message": "Conexión no encontrada"})
+        return {"status": "revoked"}
 
     return app
 

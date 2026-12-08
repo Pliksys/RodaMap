@@ -83,6 +83,12 @@ export default function ProfileTab() {
           </View>
 
           <View style={styles.card}>
+            <Text style={styles.cardTitle}>Claude</Text>
+            <Text style={styles.dim}>Deja que Claude lea tus actividades, rutas, entrenos y perfil para analizarlos contigo.</Text>
+            <Button title="Conectar con Claude" variant="secondary" onPress={() => router.push('/claude')} />
+          </View>
+
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>Dispositivos</Text>
             <DeviceChips />
             <Button title="Gestionar dispositivos" variant="secondary" onPress={() => router.push('/devices')} />

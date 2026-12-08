@@ -91,6 +91,51 @@ sync_items = Table(
 )
 
 
+# --- Conector de Claude (OAuth 2.1 + MCP) ------------------------------------------
+oauth_clients = Table(
+    "oauth_clients",
+    metadata,
+    Column("client_id", String(64), primary_key=True),
+    Column("name", String(200)),
+    Column("redirect_uris", String(4000), nullable=False),  # JSON
+    Column("created_at", DateTime(timezone=True), nullable=False, default=utcnow),
+)
+
+# Código de 6 cifras que genera la app para autorizar a Claude (5 minutos, un solo uso).
+oauth_link_codes = Table(
+    "oauth_link_codes",
+    metadata,
+    Column("code_hash", String(64), primary_key=True),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+# Código de autorización de OAuth (10 minutos, un solo uso, con PKCE).
+oauth_codes = Table(
+    "oauth_codes",
+    metadata,
+    Column("code_hash", String(64), primary_key=True),
+    Column("client_id", String(64), nullable=False),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+    Column("redirect_uri", String(1000), nullable=False),
+    Column("code_challenge", String(128), nullable=False),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+)
+
+# Tokens de acceso (1 h) y de refresco (90 días): solo su hash.
+oauth_tokens = Table(
+    "oauth_tokens",
+    metadata,
+    Column("token_hash", String(64), primary_key=True),
+    Column("kind", String(8), nullable=False),  # 'access' | 'refresh'
+    Column("client_id", String(64), nullable=False),
+    Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+    Column("created_at", DateTime(timezone=True), nullable=False, default=utcnow),
+    Column("expires_at", DateTime(timezone=True), nullable=False),
+    Column("last_used_at", DateTime(timezone=True)),
+)
+
+
 def make_engine(url: str) -> Engine:
     kwargs = {"pool_pre_ping": True}
     if url.startswith("sqlite"):

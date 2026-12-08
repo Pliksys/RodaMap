@@ -18,6 +18,12 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Conector de Claude (MCP):** Claude puede leer tus actividades (con los bloques de
+  cada entreno y su cumplimiento), rutas importadas, entrenos propios, perfil y curva de
+  potencia, desde claude.ai o la app de Claude y desde cualquier sitio. Se autoriza con
+  un código de 6 cifras de **Perfil → Conectar con Claude**, donde también se ven y se
+  revocan las conexiones. Solo lectura. Backend 0.4.0.
+
 ## 0.6.0 — 2026-12-08
 
 - **Trainiq**: conecta tu calendario de Trainiq (Perfil → Trainiq) y sus entrenos de
