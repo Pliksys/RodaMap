@@ -9,8 +9,10 @@ import { useTraining } from '../../features/plans/useTraining';
 import { Button } from '../../components/Button';
 import { Gradient } from '../../components/Gradient';
 import { Icon } from '../../components/Icon';
-import { listWorkouts, type WorkoutRecord } from '../../db/workouts';
+import { listWorkouts, saveWorkout, type WorkoutRecord } from '../../db/workouts';
 import { WorkoutCard } from '../../features/workouts/WorkoutCard';
+import { trainiqDayLabel, useTrainiq } from '../../features/workouts/useTrainiq';
+import { trainiqWorkoutId, type TrainiqWorkout } from '../../services/trainiq';
 import { pickAndImportWorkout } from '../../services/import-workout';
 import { useSettings } from '../../state/settings';
 import { colors, type GradientName } from '../../theme';
@@ -48,6 +50,7 @@ export default function TrainTab() {
   const [category, setCategory] = useState<string | null>(null);
   const [duration, setDuration] = useState<Duration>('all');
   const { plan } = useTraining(7);
+  const trainiq = useTrainiq();
 
   const dataVersion = useAccount((s) => s.dataVersion);
   const reload = useCallback(() => {
@@ -56,7 +59,8 @@ export default function TrainTab() {
   }, [db, dataVersion]);
   useFocusEffect(reload);
 
-  const mine = all.filter((w) => w.origin !== 'builtin');
+  // Los de Trainiq tienen su apartado.
+  const mine = all.filter((w) => w.origin !== 'builtin' && w.category !== 'trainiq');
   const library = all.filter((w) => w.origin === 'builtin');
   const columns = width >= 1000 ? 3 : 2;
   const searching = query.trim() !== '' || category != null || duration !== 'all';
@@ -75,6 +79,26 @@ export default function TrainTab() {
 
   const open = (id: string) => router.push({ pathname: '/workout/[id]', params: { id } });
   const cardWidth = Math.min(280, Math.max(220, (width - 84 - 64) / 3.2));
+
+  /** Guarda el entreno de Trainiq en la biblioteca (al día con lo último de Trainiq) y lo abre. */
+  const openTrainiq = async (t: TrainiqWorkout) => {
+    const id = trainiqWorkoutId(t.id);
+    await saveWorkout(db, { ...t.workout, name: t.title || t.workout.name, author: 'Trainiq', id, origin: 'imported', category: 'trainiq' });
+    open(id);
+  };
+  const trainiqCard = (t: TrainiqWorkout): WorkoutRecord => ({
+    ...t.workout,
+    id: trainiqWorkoutId(t.id),
+    name: t.title || t.workout.name,
+    origin: 'imported',
+    category: `${trainiqDayLabel(t.date)}${t.done ? ' · hecho' : ''}`,
+    durationS: t.workout.steps.reduce((a, st) => a + st.durationS, 0),
+    favorite: false,
+    createdAt: 0,
+    blocks: null,
+    unit: null,
+    test: null,
+  });
 
   const onImport = async () => {
     setImporting(true);
@@ -173,6 +197,41 @@ export default function TrainTab() {
               </Gradient>
             </Pressable>
           )}
+          {trainiq.connected === false && trainiq.error == null ? (
+            <Pressable onPress={() => router.push('/trainiq')} style={styles.section}>
+              <Gradient name="teal" style={styles.sectionTag}>
+                <Text style={styles.sectionTagText}>Trainiq</Text>
+              </Gradient>
+              <Text style={styles.dim}>Conecta Trainiq para tener aquí tus entrenos de bici del calendario. Toca para conectar.</Text>
+            </Pressable>
+          ) : trainiq.connected ? (
+            <View style={styles.section}>
+              <View style={styles.sectionHead}>
+                <Gradient name="teal" style={styles.sectionTag}>
+                  <Text style={styles.sectionTagText}>Trainiq</Text>
+                </Gradient>
+                <Pressable onPress={trainiq.reload} hitSlop={8}>
+                  <Text style={styles.dim}>{trainiq.loading ? 'Actualizando…' : 'Actualizar'}</Text>
+                </Pressable>
+              </View>
+              {trainiq.error ? (
+                <Text style={styles.dim}>{trainiq.error}</Text>
+              ) : trainiq.items.length === 0 ? (
+                <Text style={styles.dim}>{trainiq.loading ? 'Cargando…' : 'No hay entrenos de bici estructurados en las próximas dos semanas.'}</Text>
+              ) : (
+                <FlatList
+                  horizontal
+                  data={trainiq.items}
+                  keyExtractor={(t) => t.id}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{ gap: 12 }}
+                  renderItem={({ item }) => (
+                    <WorkoutCard workout={trainiqCard(item)} ftpW={ftpW} width={cardWidth} onPress={() => void openTrainiq(item)} />
+                  )}
+                />
+              )}
+            </View>
+          ) : null}
           {row('Mis entrenamientos', mine, 'orange', 'Importa un .zwo/.erg/.mrc/.fit o crea uno con el editor.')}
           {row('Tests de FTP', library.filter((w) => w.category === 'Tests'), 'hero')}
           {WORKOUT_CATEGORIES.filter((c) => c !== 'Tests').map((c) =>
@@ -243,6 +302,7 @@ const styles = StyleSheet.create({
   sep: { width: 1, height: 20, backgroundColor: colors.border, marginHorizontal: 4 },
   content: { padding: 16, gap: 18 },
   section: { gap: 10 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   planBanner: { borderRadius: 14, padding: 14, gap: 4 },
   planBannerText: { color: '#fff', fontWeight: '700' },
   sectionTag: { alignSelf: 'flex-start', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4 },

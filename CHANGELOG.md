@@ -24,6 +24,12 @@ Cada PR añade sus cambios en "Sin publicar".
   un código de 6 cifras de **Perfil → Conectar con Claude**, donde también se ven y se
   revocan las conexiones. Solo lectura. Backend 0.4.0.
 
+## 0.6.0 — 2026-12-08
+
+- **Trainiq**: conecta tu calendario de Trainiq (Perfil → Trainiq) y sus entrenos de
+  bici estructurados de hoy a dos semanas vista aparecen en **Entrena → Trainiq**, con
+  el día («Hoy», «Mañana», «mié 10»), listos para rodarlos en ERG con tu FTP. La
+  conexión es por OAuth en el navegador; la contraseña no pasa por MapRide.
 - **Mapa más limpio y más inclinado, estilo navegador:**
   - en el mapa de calles se ocultan por defecto los iconos de comercios, bares y
     parkings, y los edificios se ven planos (dos interruptores nuevos en Ajustes → Mapa

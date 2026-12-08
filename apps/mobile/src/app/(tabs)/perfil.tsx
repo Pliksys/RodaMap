@@ -77,6 +77,12 @@ export default function ProfileTab() {
           </View>
 
           <View style={styles.card}>
+            <Text style={styles.cardTitle}>Trainiq</Text>
+            <Text style={styles.dim}>Conecta tu calendario de Trainiq para tener sus entrenos de bici en Entrena.</Text>
+            <Button title="Conectar Trainiq" variant="secondary" onPress={() => router.push('/trainiq')} />
+          </View>
+
+          <View style={styles.card}>
             <Text style={styles.cardTitle}>Claude</Text>
             <Text style={styles.dim}>Deja que Claude lea tus actividades, rutas, entrenos y perfil para analizarlos contigo.</Text>
             <Button title="Conectar con Claude" variant="secondary" onPress={() => router.push('/claude')} />

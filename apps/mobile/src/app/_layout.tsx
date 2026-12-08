@@ -110,6 +110,7 @@ export default function RootLayout() {
             <Stack.Screen name="workout/editor" options={{ title: 'Crear entreno' }} />
             <Stack.Screen name="plan/[id]" options={{ title: 'Plan' }} />
             <Stack.Screen name="garmin" options={{ title: 'Cuenta y Garmin' }} />
+            <Stack.Screen name="trainiq" options={{ title: 'Trainiq' }} />
             <Stack.Screen name="garmin-courses" options={{ title: 'Recorridos de Garmin' }} />
             <Stack.Screen name="usuarios" options={{ title: 'Usuarios' }} />
             <Stack.Screen name="logros" options={{ title: 'Logros y trofeos' }} />
