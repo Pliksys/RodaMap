@@ -1,0 +1,26 @@
+diff --git a/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt b/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
+index b088909a48c4265219e4e95c529f6c0a63ae7e11..038b8434cdb5c7e33b8bb2a3eeb4dd8ee5953e35 100644
+--- a/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
++++ b/android/src/main/java/org/maplibre/reactnative/components/mapview/MLRNMapView.kt
+@@ -458,6 +458,8 @@ open class MLRNMapView(
+ 
+     override fun onMapReady(mapLibreMap: MapLibreMap) {
+         this.mapLibreMap = mapLibreMap
++        // MapRide: vista de navegación más inclinada que el límite por defecto (60°).
++        mapLibreMap.setMaxPitchPreference(85.0)
+ 
+         val uiSettings = mapLibreMap.uiSettings
+         if (attributionGravity == null) attributionGravity = Gravity.END or Gravity.BOTTOM
+diff --git a/ios/components/map-view/MLRNMapView.m b/ios/components/map-view/MLRNMapView.m
+index 22212748b1f1ca2eb73b5a1688ddb848b5c8ab0c..ff4465c7f17166c1cc17846b7c7dc889a6e4b679 100644
+--- a/ios/components/map-view/MLRNMapView.m
++++ b/ios/components/map-view/MLRNMapView.m
+@@ -25,6 +25,8 @@ static double const M2PI = M_PI * 2;
+ - (instancetype)initWithFrame:(CGRect)frame {
+   if (self = [super initWithFrame:frame]) {
+     self.delegate = self;
++    // MapRide: vista de navegación más inclinada que el límite por defecto (60°).
++    self.maximumPitch = 85;
+ 
+     _pendingInitialLayout = YES;
+     _lastTapPoint = CGPointZero;

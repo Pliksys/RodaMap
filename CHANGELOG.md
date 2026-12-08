@@ -18,6 +18,15 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Mapa más limpio y más inclinado, estilo navegador:**
+  - en el mapa de calles se ocultan por defecto los iconos de comercios, bares y
+    parkings, y los edificios se ven planos (dos interruptores nuevos en Ajustes → Mapa
+    para volver a mostrarlos);
+  - la vista inclinada llega ahora a 75° (antes 60°), y en las subidas la cámara
+    dinámica nunca baja de la inclinación elegida;
+  - la ruta es más gruesa de cerca y fina a lo lejos; lo ya recorrido queda en gris;
+  - el ciclista es más grande y detallado, y apoya la rueda sobre la ruta.
+
 ## 0.5.0 — 2026-12-03
 
 - **Nueva pantalla de los entrenos estructurados**, más limpia (sin tarjetas):
