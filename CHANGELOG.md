@@ -18,6 +18,10 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Trainiq**: conecta tu calendario de Trainiq (Perfil → Trainiq) y sus entrenos de
+  bici estructurados de hoy a dos semanas vista aparecen en **Entrena → Trainiq**, con
+  el día («Hoy», «Mañana», «mié 10»), listos para rodarlos en ERG con tu FTP. La
+  conexión es por OAuth en el navegador; la contraseña no pasa por MapRide.
 - **Mapa más limpio y más inclinado, estilo navegador:**
   - en el mapa de calles se ocultan por defecto los iconos de comercios, bares y
     parkings, y los edificios se ven planos (dos interruptores nuevos en Ajustes → Mapa
