@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.6.0 — 2026-12-08
+
 - **Trainiq**: conecta tu calendario de Trainiq (Perfil → Trainiq) y sus entrenos de
   bici estructurados de hoy a dos semanas vista aparecen en **Entrena → Trainiq**, con
   el día («Hoy», «Mañana», «mié 10»), listos para rodarlos en ERG con tu FTP. La
