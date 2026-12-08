@@ -20,6 +20,16 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 | 5 | Modo libre con giros (OSM) y mandos Zwift | ⏳ |
 | 6 | 3D (prueba con Three.js hecha y retirada; más adelante, prueba con Unity) e integración con Strava | ⏳ |
 
+### Trainiq
+
+- **Entrenos de Trainiq** (calendario de entrenamiento de Pliksys): *Perfil → Trainiq*
+  conecta la cuenta por OAuth con PKCE (navegador del sistema, vuelta por
+  `com.pliksys.mapride:/trainiq`; tokens solo en el llavero del dispositivo).
+- Sus entrenos de bici estructurados de ayer (si no se hicieron) a 14 días vista salen en
+  **Entrena → Trainiq** (`GET /api/mapride/workouts` de Trainiq, ya en el formato de
+  MapRide y en % de FTP). Al abrir uno se guarda en la biblioteca con la última versión.
+- La actividad sube a Garmin y Trainiq la vincula sola con el entreno planificado.
+
 ### Fase 3 — parte 6: planes, forma y récords
 
 - **Planes** de 4–6 semanas con calendario, estado de cada sesión y entreno del día.
