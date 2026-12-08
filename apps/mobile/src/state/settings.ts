@@ -45,6 +45,10 @@ export interface AppSettings {
   mapHillshade: boolean;
   /** Ruta coloreada por pendiente (si no, un solo color). */
   mapGradeColors: boolean;
+  /** Con Trainiq conectado, copiar su FTP, peso y FC máxima y en reposo. */
+  trainiqProfile: boolean;
+  /** Última vez que se copiaron los datos de Trainiq (ms; 0 = nunca). */
+  trainiqProfileAt: number;
   /** Mapa de calles: iconos de comercios, bares, parkings… */
   mapPois: boolean;
   /** Mapa de calles: edificios en 3D (si no, planos). */
@@ -130,6 +134,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hrZoneMethod: 'max',
   mapHillshade: true,
   mapGradeColors: true,
+  trainiqProfile: true,
+  trainiqProfileAt: 0,
   mapPois: false,
   mapBuildings3d: false,
   dynamicCamera: true,

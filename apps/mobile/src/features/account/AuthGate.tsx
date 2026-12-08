@@ -7,6 +7,7 @@ import { Wordmark } from '../../brand/Wordmark';
 import { Button } from '../../components/Button';
 import { env } from '../../config';
 import { useAccount } from '../../state/account';
+import { syncTrainiqProfile } from './trainiqProfile';
 import { useSettings } from '../../state/settings';
 import { colors } from '../../theme';
 
@@ -30,7 +31,12 @@ export function AuthGate() {
   // Sincroniza al volver a la app y cada poco mientras está abierta.
   useEffect(() => {
     if (status !== 'active') return;
-    const sync = () => void useAccount.getState().sync(db);
+    const sync = () => {
+      void useAccount.getState().sync(db);
+      // FTP, peso y FC desde Trainiq (si está conectado); sin red, se reintenta luego.
+      syncTrainiqProfile(db).catch(() => undefined);
+    };
+    syncTrainiqProfile(db).catch(() => undefined);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && sync());
     const timer = setInterval(() => AppState.currentState === 'active' && sync(), SYNC_EVERY_MS);
     return () => {

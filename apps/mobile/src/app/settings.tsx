@@ -28,6 +28,11 @@ export default function SettingsScreen() {
             <NumberField label="FTP" unit="W" k="ftpW" min={50} max={600} integer set={set} s={settings} />
             <NumberField label="Pulso en reposo" unit="ppm" k="restHr" min={30} max={110} integer set={set} s={settings} />
             <NumberField label="Pulso máximo" unit="ppm" k="maxHr" min={120} max={230} integer set={set} s={settings} />
+            {settings.trainiqProfile && settings.trainiqProfileAt > 0 ? (
+              <Text style={styles.hint}>
+                FTP, peso y pulso vienen de Trainiq y se actualizan al abrir la app: cámbialos allí (o desactívalo en Perfil → Trainiq).
+              </Text>
+            ) : null}
           </Section>
           <Section title="Modelo físico">
             <NumberField label="CdA" unit="m²" k="cda" min={0.15} max={0.7} set={set} s={settings}
