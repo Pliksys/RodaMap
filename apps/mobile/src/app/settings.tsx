@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Keyboard, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { airDensityAt } from '@mapride/core';
 import { env } from '../config';
-import { checkMaptilerKey, type KeyCheck } from '../map/styles';
+import { checkMaptilerKey, MAX_PITCH, type KeyCheck } from '../map/styles';
 import { DEFAULT_SETTINGS, useSettings, type AppSettings, type MapStyleId } from '../state/settings';
 import { colors } from '../theme';
 import { Button } from '../components/Button';
@@ -80,9 +80,21 @@ export default function SettingsScreen() {
               </View>
             </View>
             <NumberField label="Zoom de cámara" k="cameraZoom" min={12} max={19} set={set} s={settings} />
-            <NumberField label="Inclinación (vista inclinada)" unit="°" k="cameraPitch" min={0} max={60} integer set={set} s={settings} />
+            <NumberField label="Inclinación (vista inclinada)" unit="°" k="cameraPitch" min={0} max={MAX_PITCH} integer set={set} s={settings} />
             <Toggle label="Relieve sombreado" value={settings.mapHillshade} onChange={(v) => set({ mapHillshade: v })} />
             <Toggle label="Ruta coloreada por pendiente" value={settings.mapGradeColors} onChange={(v) => set({ mapGradeColors: v })} />
+            <Toggle
+              label="Comercios y lugares"
+              hint="Mapa de calles: iconos de bares, tiendas, parkings… Ocultos, el mapa se lee mejor al rodar."
+              value={settings.mapPois}
+              onChange={(v) => set({ mapPois: v })}
+            />
+            <Toggle
+              label="Edificios en 3D"
+              hint="Mapa de calles. Con la vista muy inclinada pueden tapar la ruta."
+              value={settings.mapBuildings3d}
+              onChange={(v) => set({ mapBuildings3d: v })}
+            />
             <Toggle
               label="Cámara dinámica"
               hint="Se acerca e inclina en las subidas y se aleja cuando vas rápido."

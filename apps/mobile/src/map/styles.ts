@@ -5,6 +5,14 @@ import type { MapStyleId } from '../state/settings';
 /** Teselas vectoriales OSM gratuitas y sin clave. */
 const OPENFREEMAP_LIBERTY = 'https://tiles.openfreemap.org/styles/liberty';
 
+/** Inclinación máxima de la vista inclinada (el mapa nativo admite hasta 85°: ver el parche). */
+export const MAX_PITCH = 75;
+
+/** Capas del estilo de calles (OpenFreeMap Liberty) con iconos de comercios y lugares. */
+export const STREETS_POI_LAYERS = ['poi_r20', 'poi_r7', 'poi_r1', 'poi_transit'] as const;
+/** Capa de edificios en 3D del estilo de calles; debajo queda la de edificios planos. */
+export const STREETS_BUILDINGS_3D_LAYER = 'building-3d';
+
 export interface ResolvedMapStyle {
   style: string | StyleSpecification;
   /** Estilo realmente usado (puede caer a 'streets' si falta la clave). */

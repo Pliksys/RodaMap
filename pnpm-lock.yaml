@@ -4,6 +4,11 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+patchedDependencies:
+  '@maplibre/maplibre-react-native@11.5.1':
+    hash: 042c789ecb16962ac5635040b11e30beda6c690743ded3241fdffcdef77e10e9
+    path: patches/@maplibre__maplibre-react-native@11.5.1.patch
+
 importers:
 
   .: {}
@@ -12,7 +17,7 @@ importers:
     dependencies:
       '@maplibre/maplibre-react-native':
         specifier: ^11.5.1
-        version: 11.5.1(@types/geojson@7946.0.16)(@types/react@19.3.3)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
+        version: 11.5.1(patch_hash=042c789ecb16962ac5635040b11e30beda6c690743ded3241fdffcdef77e10e9)(@types/geojson@7946.0.16)(@types/react@19.3.3)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)
       '@mapride/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -5068,7 +5073,7 @@ snapshots:
       quickselect: 3.0.0
       tinyqueue: 3.0.0
 
-  '@maplibre/maplibre-react-native@11.5.1(@types/geojson@7946.0.16)(@types/react@19.3.3)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
+  '@maplibre/maplibre-react-native@11.5.1(patch_hash=042c789ecb16962ac5635040b11e30beda6c690743ded3241fdffcdef77e10e9)(@types/geojson@7946.0.16)(@types/react@19.3.3)(expo@58.1.1)(react-native@0.88.1(@babel/core@7.29.13)(@react-native/metro-config@0.88.1(@babel/core@7.29.13))(@types/react@19.3.3)(react@19.3.0))(react@19.3.0)':
     dependencies:
       '@maplibre/maplibre-gl-style-spec': 26.4.4
       '@turf/distance': 7.4.0

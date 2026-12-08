@@ -172,6 +172,9 @@ describe('cámara dinámica', () => {
     const up = dynamicCameraTarget({ ...base, grade: 0.1, speedMs: 3 });
     expect(up.zoom).toBeCloseTo(17.1);
     expect(up.pitch).toBe(62);
+    // Con la vista muy inclinada no se pasa de 78° ni baja de lo elegido.
+    expect(dynamicCameraTarget({ baseZoom: 16.5, basePitch: 75, grade: 0.1, speedMs: 5 }).pitch).toBe(78);
+    expect(dynamicCameraTarget({ baseZoom: 16.5, basePitch: 80, grade: 0.1, speedMs: 5 }).pitch).toBe(80);
     const fast = dynamicCameraTarget({ ...base, grade: -0.05, speedMs: 15 });
     expect(fast.zoom).toBeLessThan(16);
   });
