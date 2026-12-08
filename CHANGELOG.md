@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.7.0 — 2026-12-08
+
 - **Datos del ciclista desde Trainiq:** con Trainiq conectado, al abrir la app se copian
   tu FTP, peso y pulso máximo y en reposo (Trainiq manda), así las zonas, el ERG y la
   simulación usan los mismos datos. Se puede desactivar o forzar en **Perfil → Trainiq**.
