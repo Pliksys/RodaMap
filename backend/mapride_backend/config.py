@@ -23,6 +23,10 @@ class Settings:
     apple_audience: str = "com.pliksys.mapride"
     #: Duración de las sesiones de la app (días sin usarla).
     session_days: int = 180
+    #: URL pública con la que se anuncia el servidor OAuth/MCP (si no, se deduce de la petición).
+    public_url: str = ""
+    #: Zona horaria de las fechas que ve Claude por el MCP.
+    timezone: str = "Europe/Madrid"
 
     def __post_init__(self) -> None:
         if len(self.encryption_secret) < MIN_SECRET_LEN:
@@ -37,6 +41,8 @@ class Settings:
             encryption_secret=os.environ.get("MAPRIDE_ENCRYPTION_SECRET", ""),
             apple_audience=os.environ.get("MAPRIDE_APPLE_AUDIENCE", "com.pliksys.mapride"),
             session_days=int(os.environ.get("MAPRIDE_SESSION_DAYS", "180")),
+            public_url=os.environ.get("MAPRIDE_PUBLIC_URL", "").rstrip("/"),
+            timezone=os.environ.get("MAPRIDE_TIMEZONE", "Europe/Madrid"),
         )
 
 

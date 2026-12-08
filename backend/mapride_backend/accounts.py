@@ -95,6 +95,11 @@ class Accounts:
         with self.engine.begin() as c:
             c.execute(delete(sessions).where(sessions.c.token_hash == token_hash(token)))
 
+    def get(self, user_id: int) -> User | None:
+        with self.engine.connect() as c:
+            row = c.execute(select(users).where(users.c.id == user_id)).first()
+        return _user(row) if row else None
+
     # --- administración ---------------------------------------------------------
     def list_users(self) -> list[dict[str, Any]]:
         with self.engine.connect() as c:
