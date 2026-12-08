@@ -14,7 +14,7 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import { gradeSegments, kmMarkers, routeToLineString, type ProcessedRoute } from '@mapride/core';
 import { colors } from '../../theme';
 import { useSettings } from '../../state/settings';
-import { resolveMapStyle } from '../styles';
+import { resolveMapStyle, STREETS_BUILDINGS_3D_LAYER, STREETS_POI_LAYERS } from '../styles';
 import type { MapCamera, RideMapHandle, RideMapProps } from '../types';
 
 /** Modelo digital de elevación gratuito (AWS Terrain Tiles, formato Terrarium). */
@@ -23,6 +23,10 @@ const DEM_TILES = ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/
 // válido y MapLibre Native puede cerrar la app al recibirla.
 const EMPTY_LINES: FeatureCollection<LineString> = { type: 'FeatureCollection', features: [] };
 const EMPTY_POINTS: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
+
+/** Grosor de la línea según el zoom: fina de lejos y ancha de cerca (como un navegador). */
+const width = (z12: number, z16: number, z19: number) =>
+  ['interpolate', ['exponential', 1.5], ['zoom'], 12, z12, 16, z16, 19, z19] as unknown as number;
 
 /**
  * Mapa de la sesión sobre MapLibre Native: satélite inclinado con relieve
@@ -38,7 +42,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
   /** Estado del seguimiento (no provoca renders: lo lee setCamera a 10 Hz). */
   const follow = useRef({ on: true, zoomOffset: 0, northUp: false, snapBack: false });
   const [rider, setRiderState] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
-  const { mapStyle, maptilerKey, mapHillshade, mapGradeColors } = useSettings((s) => s.settings);
+  const { mapStyle, maptilerKey, mapHillshade, mapGradeColors, mapPois, mapBuildings3d } = useSettings((s) => s.settings);
   const style = useMemo(() => resolveMapStyle(mapStyle, maptilerKey), [mapStyle, maptilerKey]);
   const padding = useMemo(() => ({ top: focusPadding.top, left: 0, right: 0, bottom: focusPadding.bottom }), [focusPadding.top, focusPadding.bottom]);
   const [done, setDone] = useState<FeatureCollection<LineString>>(EMPTY_LINES);
@@ -164,15 +168,28 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           />
         </RasterDEMSource>
       )}
+      {/* Capas propias del estilo de calles: se ocultan o muestran sin quitarlas (si se
+          desmontaran, MapLibre las borraría del estilo y no se podrían recuperar). */}
+      {style.effective === 'streets' &&
+        STREETS_POI_LAYERS.map((id) => (
+          <Layer key={id} id={id} type="symbol" layout={{ visibility: mapPois ? 'visible' : 'none' }} />
+        ))}
+      {style.effective === 'streets' && (
+        <Layer
+          id={STREETS_BUILDINGS_3D_LAYER}
+          type="fill-extrusion"
+          layout={{ visibility: mapBuildings3d ? 'visible' : 'none' }}
+        />
+      )}
       <GeoJSONSource id="route" data={line}>
         <Layer
           id="route-casing"
           type="line"
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#000000', 'line-width': 8, 'line-opacity': 0.5 }}
+          paint={{ 'line-color': '#1a1530', 'line-width': width(7, 13, 30), 'line-opacity': 0.55 }}
         />
         {!colored && (
-          <Layer id="route-line" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': colors.route, 'line-width': 4.5 }} />
+          <Layer id="route-line" type="line" layout={{ 'line-join': 'round', 'line-cap': 'round' }} paint={{ 'line-color': colors.route, 'line-width': width(4, 8, 19) }} />
         )}
       </GeoJSONSource>
       {colored && (
@@ -181,7 +198,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
             id="route-grade-line"
             type="line"
             layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-            paint={{ 'line-color': ['get', 'color'], 'line-width': 4.5 }}
+            paint={{ 'line-color': ['get', 'color'], 'line-width': width(4, 8, 19) }}
           />
         </GeoJSONSource>
       )}
@@ -190,7 +207,7 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           id="route-done-line"
           type="line"
           layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#1a1530', 'line-width': 5.5, 'line-opacity': 0.7 }}
+          paint={{ 'line-color': '#8a879c', 'line-width': width(5, 9, 21), 'line-opacity': 0.85 }}
         />
       </GeoJSONSource>
       <GeoJSONSource id="km" data={markers}>

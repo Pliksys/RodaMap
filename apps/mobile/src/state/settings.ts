@@ -45,6 +45,10 @@ export interface AppSettings {
   mapHillshade: boolean;
   /** Ruta coloreada por pendiente (si no, un solo color). */
   mapGradeColors: boolean;
+  /** Mapa de calles: iconos de comercios, bares, parkings… */
+  mapPois: boolean;
+  /** Mapa de calles: edificios en 3D (si no, planos). */
+  mapBuildings3d: boolean;
   /** Cámara que se acerca e inclina en las subidas y se aleja a alta velocidad. */
   dynamicCamera: boolean;
   /** Competir contra tu mejor vez en la ruta. */
@@ -126,6 +130,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   hrZoneMethod: 'max',
   mapHillshade: true,
   mapGradeColors: true,
+  mapPois: false,
+  mapBuildings3d: false,
   dynamicCamera: true,
   ghostEnabled: true,
   backendUrl: '',

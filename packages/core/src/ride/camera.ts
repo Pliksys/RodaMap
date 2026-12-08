@@ -7,6 +7,9 @@ export interface DynamicCameraInput {
   speedMs: number;
 }
 
+/** Inclinación máxima a la que llega la cámara dinámica en las subidas. */
+export const MAX_CLIMB_PITCH = 78;
+
 /**
  * Objetivo de zoom e inclinación: en las subidas se acerca e inclina más (se
  * ve la rampa delante); a alta velocidad se aleja para ver más carretera.
@@ -16,7 +19,8 @@ export function dynamicCameraTarget({ baseZoom, basePitch, grade, speedMs }: Dyn
   const fast = Math.min(1, Math.max(0, (speedMs * 3.6 - 25) / 25)); // 25 km/h → 0, 50 km/h → 1
   return {
     zoom: baseZoom + 0.6 * climb - 0.9 * fast,
-    pitch: Math.min(70, basePitch + 12 * climb),
+    // Nunca menos que la inclinación elegida; en subidas, hasta 78° como mucho.
+    pitch: Math.max(basePitch, Math.min(MAX_CLIMB_PITCH, basePitch + 12 * climb)),
   };
 }
 
