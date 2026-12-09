@@ -112,3 +112,24 @@ para qué plataforma compilar. Sube la versión, crea la etiqueta y la Release y
    Expo (se sigue en expo.dev → proyecto `mapride` → *Builds*; cuenta para el cupo).
 
 El número de compilación lo incrementa Expo automáticamente (`autoIncrement`).
+
+### 4. Actualizaciones en caliente (EAS Update)
+
+La mayoría de versiones solo cambian JavaScript y **no necesitan build ni TestFlight**:
+
+- `app.json` lleva `runtimeVersion` con la política *fingerprint*, una huella del código
+  nativo: módulos, plugins, permisos y SDK. El número de versión y el JavaScript no
+  cuentan.
+- El workflow *iOS TestFlight* empieza con el job **decide**:
+  1. Calcula la huella con `npx expo-updates runtimeversion:resolve --platform ios`.
+  2. Busca en EAS una build de iOS terminada con esa huella
+     (`eas build:list --runtime-version`).
+  3. Si la hay, el job **update** publica `eas update --channel production` desde
+     `skynet`, sin Mac y sin gastar cupo. Si no, compila como siempre. La casilla
+     *force_build* obliga a compilar.
+- La app busca la actualización al arrancar y la aplica en el **siguiente** arranque. Al
+  volver a primer plano también la descarga, como mucho cada 30 min. No recarga la app en
+  marcha, para no cortar una sesión en el rodillo.
+- Perfil (abajo) muestra la versión de la actualización y su fecha («· act. 9 dic»).
+- Hace falta una build nueva solo si cambia algo nativo. Las builds de TestFlight caducan
+  a los 90 días: aunque no cambie nada nativo, hay que recompilar antes (*force_build*).

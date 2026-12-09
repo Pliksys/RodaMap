@@ -11,6 +11,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DATABASE_NAME, initDatabase } from '../db/init';
 import { AuthGate } from '../features/account/AuthGate';
 import { colors } from '../theme';
+import { useOtaUpdates } from '../util/updates';
 
 const theme = {
   ...DarkTheme,
@@ -62,6 +63,7 @@ export default function RootLayout() {
   const insets = useSafeAreaInsets();
   const [dbReady, setDbReady] = useState(false);
   const markReady = useRef(() => setDbReady(true)).current;
+  useOtaUpdates();
 
   // Si la última vez se cerró por un error, mostrarlo y permitir compartirlo.
   useEffect(() => {
