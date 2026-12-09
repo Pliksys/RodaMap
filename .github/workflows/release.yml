@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: skynet   # runners del clúster (ARC); la imagen trae gh
+    runs-on: ubuntu-latest
     outputs:
       tag: ${{ steps.bump.outputs.tag }}
       version: ${{ steps.bump.outputs.version }}

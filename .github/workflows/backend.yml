@@ -9,9 +9,14 @@ on:
     paths: ['backend/**', '.github/workflows/backend.yml']
   workflow_dispatch:
 
+# Repo público: todo en runners de GitHub (gratis), nada en los del clúster, y permisos
+# mínimos (los jobs que publican piden los suyos).
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: skynet   # runners del clúster (ARC)
+    runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
@@ -40,7 +45,7 @@ jobs:
   # Smoke test: construye la imagen tal cual se publica y la arranca contra PostgreSQL.
   # Es la puerta de los PRs de Renovate (se fusionan solos si todo pasa).
   smoke:
-    runs-on: skynet   # runners del clúster (ARC)
+    runs-on: ubuntu-latest
     services:
       postgres:
         image: postgres:18
@@ -85,7 +90,7 @@ jobs:
   image:
     needs: [test, smoke]
     if: ${{ github.event_name != 'pull_request' }}
-    runs-on: skynet   # runners del clúster (ARC)
+    runs-on: ubuntu-latest
     permissions:
       contents: write        # commit de la versión patch automática
       packages: write
@@ -162,7 +167,7 @@ jobs:
   deploy:
     needs: image
     if: needs.image.outputs.auto == 'true'
-    runs-on: skynet   # runners del clúster (ARC)
+    runs-on: ubuntu-latest
     env:
       CHART: mapride-backend
       VERSION: ${{ needs.image.outputs.version }}

@@ -125,7 +125,7 @@ La mayoría de versiones solo cambian JavaScript y **no necesitan build ni TestF
   2. Busca en EAS una build de iOS terminada con esa huella
      (`eas build:list --runtime-version`).
   3. Si la hay, el job **update** publica `eas update --channel production` desde
-     `skynet`, sin Mac y sin gastar cupo. Si no, compila como siempre. La casilla
+     Linux, sin Mac y sin gastar cupo. Si no, compila como siempre. La casilla
      *force_build* obliga a compilar.
 - La app busca la actualización al arrancar y la aplica en el **siguiente** arranque. Al
   volver a primer plano también la descarga, como mucho cada 30 min. No recarga la app en

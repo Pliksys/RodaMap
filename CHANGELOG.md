@@ -18,6 +18,10 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **CI en runners de GitHub**: el repo es público, así que tests, imágenes, APK de Android
+  y builds de iOS (Mac de GitHub) corren gratis en GitHub y nada en los runners del
+  clúster: el código de un PR ajeno nunca llega a él.
+
 - **Mapa de Apple en iPhone/iPad** (Ajustes → Mapa → *Mapa al rodar: Apple*): satélite,
   satélite con calles o calles de Apple al rodar, sin clave de MapTiler ni cupos. Con
   Apple la vista inclinada llega a unos 60° y no hay relieve sombreado; las vistas previas

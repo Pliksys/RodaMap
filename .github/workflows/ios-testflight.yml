@@ -43,11 +43,16 @@ on:
         type: boolean
         default: false
 
+# Repo público: todo en runners de GitHub (gratis), nada en los del clúster, y permisos
+# mínimos (los jobs que publican piden los suyos).
+permissions:
+  contents: read
+
 jobs:
   # ¿Basta con una actualización en caliente? Sí, si EAS ya tiene una build de iOS
   # terminada con la misma huella nativa que este código.
   decide:
-    runs-on: skynet
+    runs-on: ubuntu-latest
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
     steps:
@@ -83,7 +88,7 @@ jobs:
   update:
     needs: decide
     if: needs.decide.outputs.mode == 'update'
-    runs-on: skynet
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
@@ -110,9 +115,9 @@ jobs:
   ios:
     needs: decide
     if: needs.decide.outputs.mode == 'build'
-    # En un Mac de GitHub para la compilación local (minutos de macOS: cuentan x10 en
-    # el cupo de Actions); si compila Expo, en los runners del clúster (skynet).
-    runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'skynet' }}
+    # En un Mac de GitHub para la compilación local (gratis: el repo es público); si compila
+    # Expo, en Linux.
+    runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'ubuntu-latest' }}
     # En Expo la cola del plan gratuito (compilar y enviar) puede tardar más.
     timeout-minutes: ${{ inputs.builder == 'eas' && 240 || 90 }}
     steps:
@@ -128,7 +133,6 @@ jobs:
       - uses: expo/expo-github-action@v8
         with:
           eas-version: latest
-          # La imagen de los runners propios (skynet) no trae yarn.
           packager: npm
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Clave de App Store Connect (secreto ASC_API_KEY_P8)
