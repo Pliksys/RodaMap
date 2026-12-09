@@ -14,6 +14,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
 import {
   allTimeRecords,
@@ -37,6 +38,7 @@ import { getActivity, listActivities, saveActivity } from '../../db/activities';
 import { RideHints } from './RideHints';
 import { computeAwards, useAwards } from '../awards/useAwards';
 import type { RouteRecord } from '../../db/routes';
+import { AppleRideMap } from '../../map/apple/AppleRideMap';
 import { MapLibreRideMap } from '../../map/maplibre/MapLibreRideMap';
 import { resolveMapStyle } from '../../map/styles';
 import type { RideMapHandle } from '../../map/types';
@@ -123,9 +125,12 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const [northUp, setNorthUp] = useState(false);
 
   const climbs = useMemo(() => detectClimbs(route.data), [route.data]);
+  // Apple Maps solo en iOS (en Android siempre MapLibre).
+  const appleMap = Platform.OS === 'ios' && settings.mapEngine === 'apple';
+  const RideMap = appleMap ? AppleRideMap : MapLibreRideMap;
   const styleWarning = useMemo(
-    () => resolveMapStyle(settings.mapStyle, settings.maptilerKey).warning,
-    [settings.mapStyle, settings.maptilerKey],
+    () => (appleMap ? undefined : resolveMapStyle(settings.mapStyle, settings.maptilerKey).warning),
+    [settings.mapStyle, settings.maptilerKey, appleMap],
   );
   const initialCamera = useMemo(() => {
     const st = routeStateAt(route.data, 0);
@@ -372,7 +377,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         />
       ) : (
         <>
-          <MapLibreRideMap
+          <RideMap
             ref={mapRef}
             route={route.data}
             initialCamera={initialCamera}

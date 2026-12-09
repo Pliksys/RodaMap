@@ -1,6 +1,6 @@
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Keyboard, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { airDensityAt } from '@mapride/core';
 import { env } from '../config';
 import { checkMaptilerKey, MAX_PITCH, type KeyCheck } from '../map/styles';
@@ -59,6 +59,23 @@ export default function SettingsScreen() {
 
         <View style={styles.column}>
           <Section title="Mapa">
+            {Platform.OS === 'ios' && (
+              <View style={styles.row}>
+                <Text style={styles.label}>Mapa al rodar</Text>
+                <View style={styles.segment}>
+                  {(['maplibre', 'apple'] as const).map((m) => (
+                    <Pressable key={m} onPress={() => set({ mapEngine: m })} style={[styles.segmentItem, settings.mapEngine === m && styles.segmentActive]}>
+                      <Text style={styles.segmentText}>{m === 'apple' ? 'Apple' : 'MapTiler / OSM'}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            )}
+            {Platform.OS === 'ios' && settings.mapEngine === 'apple' && (
+              <Text style={styles.hint}>
+                Satélite y calles de Apple, sin clave. La inclinación llega a unos 60° y no hay relieve sombreado. Las vistas previas de las rutas siguen con MapTiler / OSM.
+              </Text>
+            )}
             <View style={styles.row}>
               <Text style={styles.label}>Estilo</Text>
               <View style={styles.segment}>

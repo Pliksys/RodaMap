@@ -130,7 +130,7 @@ con Garmin. Uso personal, no comercial. Android e iOS, en horizontal (tablet y m
 apps/mobile/        App Expo (React Native + TypeScript, expo-router)
   src/app/          Pantallas (biblioteca, ruta, pedaleo, actividades, ajustes)
   src/features/     Pantalla de pedaleo: sesión (bucle 10 Hz), overlay, simulador
-  src/map/          Contrato RideMap + implementación MapLibre (desacoplado para 3D)
+  src/map/          Contrato RideMap + implementaciones MapLibre y Apple Maps (iOS, react-native-maps)
   src/ble/          Bluetooth LE (react-native-ble-manager): conexión, rodillo, pulsómetro
   src/db/           SQLite: migraciones, rutas, actividades, ajustes, semilla
   assets/routes/    catalog.json + GPX de las rutas precargadas
