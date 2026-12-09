@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.8.0 — 2026-12-09
+
 - **CI en runners de GitHub**: el repo es público, así que tests, imágenes, APK de Android
   y builds de iOS (Mac de GitHub) corren gratis en GitHub y nada en los runners del
   clúster: el código de un PR ajeno nunca llega a él.
