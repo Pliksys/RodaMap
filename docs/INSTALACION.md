@@ -100,9 +100,11 @@ Cada versión de TestFlight caduca a los **90 días**; basta con subir una nueva
 
 ### 3. Siguientes versiones (desde GitHub, sin PC)
 
-**Lo normal: Actions → Release → Run workflow**, eligiendo *patch*, *minor* o *major* y
-para qué plataforma compilar. Sube la versión, crea la etiqueta y la Release y compila
-(ver `CHANGELOG.md`). Lo de abajo sirve para recompilar sin cambiar de versión.
+**Lo normal: un PR que sube la versión** (`node .github/scripts/release.mjs patch|minor|major`;
+`master` solo admite PRs). Al fusionarlo, el workflow **Release** crea la etiqueta y la
+Release y lanza iOS, en caliente si se puede (ver `CHANGELOG.md`). **Actions → Release →
+Run workflow** compila la versión actual para Android o repite una compilación. Lo de
+abajo sirve para recompilar sin cambiar de versión.
 
 
 3. **Actions → iOS TestFlight → Run workflow** (sin marcar la casilla). Por defecto
@@ -122,11 +124,13 @@ La mayoría de versiones solo cambian JavaScript y **no necesitan build ni TestF
   cuentan.
 - El workflow *iOS TestFlight* empieza con el job **decide**:
   1. Calcula la huella con `npx expo-updates runtimeversion:resolve --platform ios`.
-  2. Busca en EAS una build de iOS terminada con esa huella
-     (`eas build:list --runtime-version`).
+  2. Busca una build de iOS con esa huella: en EAS (`eas build:list --runtime-version`)
+     y, para las compiladas en el Mac de GitHub (que EAS no lista), el artefacto
+     `ios-build-<huella>` que deja cada build enviada a TestFlight (dura 90 días).
   3. Si la hay, el job **update** publica `eas update --channel production` desde
      Linux, sin Mac y sin gastar cupo. Si no, compila como siempre. La casilla
-     *force_build* obliga a compilar.
+     *force_build* obliga a compilar; *mark_built* solo anota la huella actual (para
+     una build de TestFlight hecha antes de que existiera el artefacto).
 - La app busca la actualización al arrancar y la aplica en el **siguiente** arranque. Al
   volver a primer plano también la descarga, como mucho cada 30 min. No recarga la app en
   marcha, para no cortar una sesión en el rodillo.

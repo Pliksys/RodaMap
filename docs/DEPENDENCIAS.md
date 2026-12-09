@@ -18,7 +18,7 @@ Renovate (`renovate.json`) abre los lunes de madrugada los PRs de actualización
 - **Despliegue**: el job `deploy` abre y fusiona el PR que sube `appVersion` en Pliksys/helm
   (secreto `HELM_DEPLOY_TOKEN`); helm comprueba el despliegue y revierte si falla
   (`docs/despliegues.md` en Pliksys/helm).
-- La app móvil no sale sola: sus cambios van en la siguiente Release (Actions → Release).
+- La app móvil no sale sola: sus cambios van en la siguiente versión (PR que la sube; ver `CHANGELOG.md`).
 - Expo/React Native: actualizar con `npx expo install --fix` (versiones del SDK) y
   probar en el móvil antes de fusionar.
 - Repo privado en plan Free: no hay protección de ramas; fusiona el propio Renovate

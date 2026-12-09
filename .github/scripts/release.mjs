@@ -3,6 +3,10 @@
  * Sube la versión de la app (semver) y prepara el CHANGELOG.
  *
  *   node .github/scripts/release.mjs patch|minor|major [--notes-file notas.md]
+ *   node .github/scripts/release.mjs notes X.Y.Z      (notas de esa versión, por stdout)
+ *
+ * La versión se prepara en un PR (master solo admite PRs): al fusionarlo, el workflow
+ * Release crea la etiqueta y la Release de GitHub y lanza iOS.
  *
  * - apps/mobile/app.json → expo.version
  * - CHANGELOG.md: el contenido de "## [Sin publicar]" pasa a "## X.Y.Z — fecha"
@@ -37,7 +41,20 @@ export function releaseChangelog(changelog, version, date) {
   return { updated, notes };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+/** Notas de una versión ya publicada en el CHANGELOG ("## X.Y.Z — fecha"). */
+export function versionNotes(changelog, version) {
+  const head = new RegExp(`^## ${version.replace(/\./g, '\\.')}( |$)`, 'm');
+  const m = head.exec(changelog);
+  if (!m) throw new Error(`CHANGELOG.md sin la sección "## ${version}"`);
+  const after = changelog.slice(m.index + m[0].length);
+  const body = after.slice(after.indexOf('\n') + 1);
+  const next = body.search(/^## /m);
+  return (next < 0 ? body : body.slice(0, next)).trim() || '- Sin cambios descritos.';
+}
+
+if (import.meta.url === `file://${process.argv[1]}` && process.argv[2] === 'notes') {
+  process.stdout.write(versionNotes(readFileSync('CHANGELOG.md', 'utf8'), process.argv[3]) + '\n');
+} else if (import.meta.url === `file://${process.argv[1]}`) {
   const kind = process.argv[2];
   const notesIdx = process.argv.indexOf('--notes-file');
   const appJsonPath = 'apps/mobile/app.json';

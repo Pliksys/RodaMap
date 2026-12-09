@@ -1,16 +1,22 @@
 name: Release
 
-# Publica una versión nueva: sube la versión (patch/minor/major), mueve las
-# notas de "Sin publicar" del CHANGELOG a la versión, crea la etiqueta vX.Y.Z
-# y la Release de GitHub, y lanza las compilaciones elegidas.
+# Publica una versión: cuando llega a master un cambio de `expo.version` en
+# apps/mobile/app.json (un PR preparado con `node .github/scripts/release.mjs
+# patch|minor|major`), crea la etiqueta vX.Y.Z y la Release de GitHub con las notas
+# del CHANGELOG y lanza iOS (actualización en caliente si no cambia nada nativo; si
+# no, build a TestFlight).
+#
+# master solo admite cambios por PR (ruleset), así que el workflow ya no sube la
+# versión él mismo: solo etiqueta y publica lo que se ha fusionado.
+#
+# A mano (Run workflow) publica la versión que haya en master si aún no tiene etiqueta,
+# o vuelve a compilar la que ya la tiene (p. ej. Android o iOS que falló).
 on:
+  push:
+    branches: [master]
+    paths: ['apps/mobile/app.json']
   workflow_dispatch:
     inputs:
-      bump:
-        description: 'Tipo de versión: patch (arreglos/entrega), minor (fase cerrada), major'
-        type: choice
-        options: [patch, minor, major]
-        default: patch
       platforms:
         description: 'Compilar para'
         type: choice
@@ -28,46 +34,56 @@ jobs:
   release:
     runs-on: ubuntu-latest
     outputs:
-      tag: ${{ steps.bump.outputs.tag }}
-      version: ${{ steps.bump.outputs.version }}
+      tag: ${{ steps.tag.outputs.tag }}
+      # true si hay que compilar/publicar (versión nueva, o lanzado a mano).
+      go: ${{ steps.tag.outputs.go }}
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Subir versión y CHANGELOG
-        id: bump
-        run: |
-          VERSION=$(node .github/scripts/release.mjs "${{ inputs.bump }}" --notes-file "$RUNNER_TEMP/notes.md")
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Nueva versión: $VERSION"
-      - name: Commit, etiqueta y push
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add apps/mobile/app.json CHANGELOG.md
-          git commit -m "Release v${{ steps.bump.outputs.version }}"
-          git tag -a "v${{ steps.bump.outputs.version }}" -m "MapRide v${{ steps.bump.outputs.version }}"
-          git push origin HEAD --follow-tags
-      - name: Release de GitHub
+      - name: Etiqueta y Release de GitHub
+        id: tag
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.bump.outputs.version }}" --title "MapRide v${{ steps.bump.outputs.version }}" --notes-file "$RUNNER_TEMP/notes.md"
+          MANUAL: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          VERSION=$(node -p "require('./apps/mobile/app.json').expo.version")
+          TAG="v$VERSION"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "La etiqueta $TAG ya existe."
+            # Al fusionar un PR que toca app.json sin cambiar la versión: nada que hacer.
+            echo "go=$MANUAL" >> "$GITHUB_OUTPUT"
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git tag -a "$TAG" -m "MapRide $TAG"
+            git push origin "$TAG"
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            node .github/scripts/release.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+            gh release create "$TAG" --title "MapRide $TAG" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag
+          fi
+          echo "### MapRide $TAG" >> "$GITHUB_STEP_SUMMARY"
 
   ios:
     needs: release
-    if: ${{ inputs.platforms == 'ios' || inputs.platforms == 'ios-y-android' }}
+    if: ${{ needs.release.outputs.go == 'true' && (github.event_name == 'push' || inputs.platforms == 'ios' || inputs.platforms == 'ios-y-android') }}
     uses: ./.github/workflows/ios-testflight.yml
     with:
       ref: ${{ needs.release.outputs.tag }}
     secrets: inherit
+    permissions:
+      contents: read
+      actions: read
 
   android:
     needs: release
-    if: ${{ inputs.platforms == 'android' || inputs.platforms == 'ios-y-android' }}
+    if: ${{ needs.release.outputs.go == 'true' && github.event_name == 'workflow_dispatch' && (inputs.platforms == 'android' || inputs.platforms == 'ios-y-android') }}
     uses: ./.github/workflows/android-apk.yml
     with:
       ref: ${{ needs.release.outputs.tag }}

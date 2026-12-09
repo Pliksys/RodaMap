@@ -6,17 +6,28 @@ compilación entre paréntesis (lo incrementa Expo en cada build). Se ven en **P
 
 ## Cómo se publica una versión
 
-**Actions → Release → Run workflow**, eligiendo:
+`master` solo admite cambios por PR, así que la versión se sube en un PR:
+
+```bash
+node .github/scripts/release.mjs patch   # o minor / major
+```
 
 - **patch** (0.1.0 → 0.1.1): una entrega o arreglos;
 - **minor** (0.1.x → 0.2.0): al cerrar una fase;
 - **major** (0.x → 1.0.0): versión "estable" o cambio grande.
 
-El workflow sube la versión, pasa lo de "Sin publicar" a la nueva versión, crea la
-etiqueta `vX.Y.Z` y la Release de GitHub y lanza la compilación (iOS, Android o ambas).
-Cada PR añade sus cambios en "Sin publicar".
+El script sube `expo.version` y pasa lo de "Sin publicar" a la nueva versión. Al
+fusionar el PR, el workflow **Release** crea la etiqueta `vX.Y.Z` y la Release de GitHub
+y lanza iOS: **actualización en caliente** si no cambia nada nativo (la app la baja sola),
+o build a TestFlight si cambia. Android, o repetir una compilación: **Actions → Release →
+Run workflow**. Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
+
+- **Versiones sin pasar por el Mac cuando se puede:** la decisión de publicar en caliente
+  ahora tiene en cuenta también las builds hechas en el Mac de GitHub (antes solo las de
+  Expo, así que siempre se compilaba). Y la versión se publica al fusionar el PR que la
+  sube (`master` ya no admite pushes directos).
 
 ## 0.9.0 — 2026-12-09
 
