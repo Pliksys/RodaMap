@@ -22,6 +22,8 @@ export interface AppSettings {
   restHr: number;
   maxHr: number;
   mapStyle: MapStyleId;
+  /** Motor del mapa al rodar: MapLibre (MapTiler/OpenFreeMap) o Apple Maps (solo iOS). */
+  mapEngine: 'maplibre' | 'apple';
   /** Clave de MapTiler; si está vacía se usa EXPO_PUBLIC_MAPTILER_KEY. */
   maptilerKey: string;
   cameraZoom: number;
@@ -121,6 +123,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   restHr: 55,
   maxHr: 185,
   mapStyle: 'satellite',
+  mapEngine: 'maplibre',
   maptilerKey: '',
   cameraZoom: 16.5,
   cameraPitch: 50,

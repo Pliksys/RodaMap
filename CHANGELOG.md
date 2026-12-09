@@ -18,6 +18,11 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Mapa de Apple en iPhone/iPad** (Ajustes → Mapa → *Mapa al rodar: Apple*): satélite,
+  satélite con calles o calles de Apple al rodar, sin clave de MapTiler ni cupos. Con
+  Apple la vista inclinada llega a unos 60° y no hay relieve sombreado; las vistas previas
+  de las rutas siguen con MapTiler / OSM. En Android, sin cambios.
+
 - **Actualizaciones en caliente** (EAS Update): las versiones que solo cambian la app por
   dentro llegan solas al abrirla, sin pasar por TestFlight. Solo hará falta instalar una
   build nueva cuando cambie algo nativo. Perfil muestra la fecha de la actualización.
