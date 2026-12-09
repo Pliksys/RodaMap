@@ -22,8 +22,8 @@ export interface MapCapabilities {
 export interface RideMapHandle {
   /** Mueve la cámara con animación lineal de `durationMs`. */
   setCamera(camera: MapCamera, durationMs: number): void;
-  /** Parte ya recorrida de la ruta ([lon, lat]), que se pinta atenuada. */
-  setProgress(coords: [number, number][]): void;
+  /** Metros ya recorridos de la ruta (en la vuelta actual), que se pintan atenuados. */
+  setProgress(positionM: number): void;
   /** Posición del fantasma (null para ocultarlo). */
   setGhost(pos: { lat: number; lon: number } | null): void;
   /** Posición y rumbo del ciclista (marcador sobre el mapa). */

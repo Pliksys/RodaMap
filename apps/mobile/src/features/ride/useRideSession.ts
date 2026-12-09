@@ -15,7 +15,6 @@ import {
   dynamicCameraTarget,
   ghostDistanceAt,
   positionAt,
-  routeSlice,
   type GhostTrack,
   totalDurationS,
   WorkoutEngine,
@@ -294,7 +293,7 @@ export function useRideSession(
       const pr = progressRef.current;
       if (Math.abs(snap.positionM - pr.pos) >= 15 || snap.lap !== pr.lap) {
         progressRef.current = { pos: snap.positionM, lap: snap.lap };
-        mapRef.current?.setProgress(snap.positionM > 1 ? routeSlice(route, 0, snap.positionM) : []);
+        mapRef.current?.setProgress(snap.positionM);
       }
 
       n += 1;
