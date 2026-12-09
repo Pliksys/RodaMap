@@ -54,9 +54,10 @@ def _target(step: dict[str, Any]) -> dict[str, Any]:
     if isinstance(lo, (int, float)) and isinstance(hi, (int, float)) and lo > 0 and hi > 0:
         lo, hi = float(min(lo, hi)), float(max(lo, hi))
         mid = (lo + hi) / 2
-        # Valores pequeños: % de FTP (Garmin los guarda como 88 y 94) o fracción (0,88).
+        # Garmin Connect guarda la potencia en vatios absolutos (también la de los entrenos
+        # en % de FTP, que convierte al guardarlos). Solo con unidad «percent» es % de FTP.
         unit = _key(step.get("targetValueUnit"), "unitKey") if isinstance(step.get("targetValueUnit"), dict) else str(step.get("targetValueUnit") or "").lower()
-        if unit == "percent" or (mid <= 250 and unit not in ("watt", "watts")):
+        if unit == "percent":
             frac = mid / 100 if mid > 3 else mid
             return {"kind": "ftp", "start": round(frac, 3), "end": round(frac, 3)}
         return {"kind": "watts", "start": round(mid), "end": round(mid)}

@@ -18,6 +18,10 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Entreno del día de Garmin con objetivos en vatios:** se tomaban como % de FTP
+  (140 W salía como 140 % del FTP). Garmin los guarda en vatios: ahora se respetan.
+  Arreglado en el servidor (backend 0.4.1); hay que volver a cargar el entreno.
+
 ## 0.7.0 — 2026-12-08
 
 - **Datos del ciclista desde Trainiq:** con Trainiq conectado, al abrir la app se copian
