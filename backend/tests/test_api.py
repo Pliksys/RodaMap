@@ -136,6 +136,18 @@ def test_subir_actividad_y_duplicado(client):
     assert FakeGarmin.uploads == [".FIT"]
 
 
+def test_subir_actividad_en_json(client):
+    import base64
+
+    h = _connected(client)
+    body = {"externalId": "act-j", "fitBase64": base64.b64encode(FIT).decode()}
+    r = client.post("/v1/garmin/activities/fit", json=body, headers=h)
+    assert r.json()["status"] == "uploaded" and r.json()["garminActivityId"] == 777
+    assert client.post("/v1/garmin/activities/fit", json=body, headers=h).json()["status"] == "duplicate"
+    r = client.post("/v1/garmin/activities/fit", json={"externalId": "act-k", "fitBase64": "no es base64!"}, headers=h)
+    assert r.status_code == 422
+
+
 def test_subir_sin_conectar(client):
     h, _ = sign_in(client)
     r = client.post("/v1/garmin/activities", files={"file": ("a.fit", FIT)}, data={"externalId": "act-1"}, headers=h)

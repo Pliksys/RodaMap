@@ -6,6 +6,8 @@ van bajo /v1/sync y todo lo de Garmin bajo /v1/garmin.
 """
 
 
+import base64
+import binascii
 import datetime as dt
 import json
 import logging
@@ -63,6 +65,11 @@ class SyncItemBody(BaseModel):
 
 class PushBody(BaseModel):
     items: list[SyncItemBody] = Field(max_length=500)
+
+
+class FitUploadBody(BaseModel):
+    externalId: str
+    fitBase64: str = Field(max_length=MAX_FIT_BYTES * 4 // 3 + 8)
 
 
 class MfaBody(BaseModel):
@@ -222,11 +229,24 @@ def create_app(
     ) -> dict[str, Any]:
         if not EXTERNAL_ID_RE.match(externalId):
             raise HTTPException(422, detail={"code": "bad_external_id", "message": "externalId no válido"})
+        return upload_fit(user, externalId, await file.read(MAX_FIT_BYTES + 1))
+
+    @app.post("/v1/garmin/activities/fit")
+    def upload_activity_json(user: Active, body: FitUploadBody) -> dict[str, Any]:
+        """Lo mismo, con el .fit en base64 dentro de un JSON (lo que usa la app)."""
+        if not EXTERNAL_ID_RE.match(body.externalId):
+            raise HTTPException(422, detail={"code": "bad_external_id", "message": "externalId no válido"})
+        try:
+            data = base64.b64decode(body.fitBase64, validate=True)
+        except (binascii.Error, ValueError):
+            raise HTTPException(422, detail={"code": "bad_fit", "message": "El archivo no es un .fit válido"})
+        return upload_fit(user, body.externalId, data)
+
+    def upload_fit(user: User, externalId: str, data: bytes) -> dict[str, Any]:
         with engine.connect() as c:
             done = c.execute(select(uploads).where(uploads.c.user_id == user.id, uploads.c.external_id == externalId)).first()
         if done:
             return {"status": "duplicate", "garminActivityId": done.garmin_activity_id, "uploadedAt": done.uploaded_at.isoformat()}
-        data = await file.read(MAX_FIT_BYTES + 1)
         if len(data) > MAX_FIT_BYTES or len(data) < 12 or data[8:12] != b".FIT":
             raise HTTPException(422, detail={"code": "bad_fit", "message": "El archivo no es un .fit válido"})
         with tempfile.TemporaryDirectory() as tmp:

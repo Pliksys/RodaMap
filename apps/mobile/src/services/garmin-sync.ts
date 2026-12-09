@@ -1,6 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
-import { File, Paths } from 'expo-file-system';
-import { encodeActivityFit, fitFileName } from '@mapride/core';
+import { encodeActivityFit } from '@mapride/core';
 import { getActivity } from '../db/activities';
 import { backend, backendConfig, BackendError } from './backend';
 
@@ -47,13 +46,8 @@ export async function uploadActivityToGarmin(db: SQLiteDatabase, backendUrl: str
   const a = await getActivity(db, activityId);
   if (!a) throw new BackendError('Actividad no encontrada', 'not_found');
   const bytes = encodeActivityFit({ samples: a.samples, includePosition: a.routeId != null, ftpW });
-  const name = fitFileName(a.routeName, a.startedAt);
-  const file = new File(Paths.cache, `garmin-${activityId}.fit`);
-  if (file.exists) file.delete();
-  file.create();
-  await file.write(bytes);
   try {
-    const r = await backend.uploadActivity(cfg, file.uri, name, activityId);
+    const r = await backend.uploadActivity(cfg, bytes, activityId);
     const sync = { status: r.status, activityId: r.garminActivityId != null ? String(r.garminActivityId) : null, error: null };
     await setSync(db, activityId, sync);
     return { ...sync, syncedAt: Date.now() };
@@ -61,7 +55,5 @@ export async function uploadActivityToGarmin(db: SQLiteDatabase, backendUrl: str
     const msg = e instanceof Error ? e.message : String(e);
     await setSync(db, activityId, { status: 'error', activityId: null, error: msg });
     throw e;
-  } finally {
-    if (file.exists) file.delete();
   }
 }

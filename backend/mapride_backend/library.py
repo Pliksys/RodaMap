@@ -182,6 +182,7 @@ class Library:
             "velocidad_media_kmh": _r(speed * 3.6, 1) if speed else None,
             "mejores_w": {RECORD_WINDOWS[int(k)]: v for k, v in bests.items() if str(k).isdigit() and int(k) in RECORD_WINDOWS},
             "garmin": a.get("garmin_status"),
+            **({"garmin_error": a.get("garmin_error")} if a.get("garmin_status") == "error" and a.get("garmin_error") else {}),
             "_ms": a.get("started_at") or 0,
         }
 
