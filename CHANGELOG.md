@@ -18,6 +18,20 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Continuar una ruta si la app se cierra:** el progreso se guarda cada 30 s y al
+  pasar a segundo plano. Al volver a abrir la app, si una ruta se quedó a medias, se
+  ofrece **continuarla** en el mismo punto (tiempo, distancia y datos incluidos),
+  **guardar** lo hecho o descartarla.
+- **Menos memoria en rutas largas:** lo ya recorrido se pinta con un degradado sobre
+  la línea de la ruta en vez de mandar al mapa una línea nueva cada 15 m (con una
+  hora de ruta eran miles de puntos; es la causa más probable del cierre a la hora).
+- **Subida a Garmin:** el .fit se envía dentro de un JSON (como la sincronización);
+  antes fallaba con «No se puede conectar con el servidor» aunque hubiera conexión.
+  Los errores de red muestran ahora el detalle. Necesita el servidor 0.5.0.
+- **Registro del rodillo:** cada actividad guarda lo que el rodillo acepta en cada
+  momento (pendiente en simulación o vatios en ERG) y las órdenes que rechaza, para
+  poder ver si la simulación le llega bien.
+
 ## 0.8.0 — 2026-12-09
 
 - **CI en runners de GitHub**: el repo es público, así que tests, imágenes, APK de Android

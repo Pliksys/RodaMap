@@ -23,6 +23,15 @@ export interface RideEngineConfig {
   loop?: boolean;
 }
 
+export interface TrainerLog {
+  mode: 'sim' | 'erg' | null;
+  /** Pendiente aceptada por el rodillo (fracción), en simulación. */
+  grade?: number;
+  /** Vatios objetivo aceptados, en ERG. */
+  targetW?: number;
+  rejected: number;
+}
+
 /**
  * Estado de una sesión a medias, serializable (JSON): se guarda cada pocos
  * segundos para poder continuar la ruta si la app se cierra.
@@ -79,6 +88,12 @@ export interface RideSample {
   cadenceRpm: number | null;
   heartRateBpm: number | null;
   grade: number;
+  /**
+   * Lo que el rodillo ha aceptado en ese momento (diagnóstico): pendiente en
+   * simulación (fracción) o vatios en ERG, y órdenes rechazadas acumuladas.
+   * Sin rodillo real, ausente.
+   */
+  trainer?: TrainerLog;
   /** Vuelta (1, 2, …). */
   lap: number;
 }
@@ -140,6 +155,7 @@ export class RideEngine {
   private routeState: RouteState;
   private lastReadings: SensorReadings = { powerW: null, cadenceRpm: null, heartRateBpm: null };
   private samples: RideSample[] = [];
+  private trainerLog: TrainerLog | null = null;
   private nextSampleAtS = 0;
 
   // Acumuladores para medias.
@@ -272,6 +288,7 @@ export class RideEngine {
       heartRateBpm: r.heartRateBpm,
       grade: this.routeState.grade,
       lap: this.lap,
+      ...(this.trainerLog ? { trainer: this.trainerLog } : {}),
     });
   }
 
@@ -318,6 +335,11 @@ export class RideEngine {
     this.speedMs = 0;
     this.routeState = routeStateAt(this.cfg.route, this.positionM);
     this.status = this.elapsedS > 0 ? 'paused' : 'ready';
+  }
+
+  /** Estado del rodillo que se anota en las siguientes muestras (null: sin rodillo). */
+  setTrainerLog(log: TrainerLog | null): void {
+    this.trainerLog = log;
   }
 
   getSamples(): readonly RideSample[] {

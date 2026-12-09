@@ -328,6 +328,8 @@ class Library:
     def _series(samples: list[dict[str, Any]], points: int) -> dict[str, Any]:
         n = len(samples)
         step = max(1, math.ceil(n / points))
+        # Registro del rodillo (desde la app 0.9): pendiente o vatios que aceptó.
+        with_trainer = any(isinstance(s.get("trainer"), dict) for s in samples)
         rows = []
         for i in range(0, n, step):
             chunk = samples[i : i + step]
@@ -335,23 +337,34 @@ class Library:
             hr = [s["heartRateBpm"] for s in chunk if s.get("heartRateBpm")]
             cad = [s["cadenceRpm"] for s in chunk if s.get("cadenceRpm")]
             last = chunk[-1]
-            rows.append(
-                [
-                    _r(chunk[0].get("elapsedS")),
-                    _r(_mean(pw)),
-                    _r(_mean(hr)),
-                    _r(_mean(cad)),
-                    _r((last.get("speedMs") or 0) * 3.6, 1),
-                    _r((last.get("grade") or 0) * 100, 1),
-                    _r(last.get("eleM")),
-                    _r((last.get("distanceM") or 0) / 1000, 2),
+            row = [
+                _r(chunk[0].get("elapsedS")),
+                _r(_mean(pw)),
+                _r(_mean(hr)),
+                _r(_mean(cad)),
+                _r((last.get("speedMs") or 0) * 3.6, 1),
+                _r((last.get("grade") or 0) * 100, 1),
+                _r(last.get("eleM")),
+                _r((last.get("distanceM") or 0) / 1000, 2),
+            ]
+            if with_trainer:
+                t = last.get("trainer") if isinstance(last.get("trainer"), dict) else {}
+                row += [
+                    t.get("mode"),
+                    _r(t["grade"] * 100, 2) if isinstance(t.get("grade"), (int, float)) else None,
+                    t.get("targetW"),
+                    t.get("rejected"),
                 ]
+            rows.append(row)
+        cols = ["t_s", "potencia_w", "fc_ppm", "cadencia_rpm", "velocidad_kmh", "pendiente_pct", "altitud_m", "distancia_km"]
+        out: dict[str, Any] = {"segundos_por_punto": step, "columnas": cols, "filas": rows}
+        if with_trainer:
+            cols += ["rodillo_modo", "rodillo_pendiente_pct", "rodillo_erg_w", "rodillo_rechazos"]
+            out["nota_rodillo"] = (
+                "rodillo_*: lo último que el rodillo aceptó (pendiente ya con la dificultad aplicada, o vatios en ERG) "
+                "y las órdenes que ha rechazado en total."
             )
-        return {
-            "segundos_por_punto": step,
-            "columnas": ["t_s", "potencia_w", "fc_ppm", "cadencia_rpm", "velocidad_kmh", "pendiente_pct", "altitud_m", "distancia_km"],
-            "filas": rows,
-        }
+        return out
 
     def power_curve(self, user_id: int, days: int | None) -> dict[str, Any]:
         acts = self._activity_summaries(user_id)

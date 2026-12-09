@@ -280,6 +280,18 @@ export function useRideSession(
         }
       }
 
+      // Registro en la actividad de lo que el rodillo ha aceptado (diagnóstico).
+      const applied = device && controllerRef.current?.device === device ? controllerRef.current.ctrl.applied() : null;
+      engine.setTrainerLog(
+        applied
+          ? {
+              mode: applied.mode?.kind === 'simulation' ? 'sim' : applied.mode?.kind === 'erg' ? 'erg' : null,
+              ...(applied.mode?.kind === 'simulation' ? { grade: Math.round(applied.mode.grade * 10000) / 10000 } : {}),
+              ...(applied.mode?.kind === 'erg' ? { targetW: applied.mode.targetPowerW } : {}),
+              rejected: applied.rejected,
+            }
+          : null,
+      );
       const snap = engine.tick(dt, { powerW, cadenceRpm, heartRateBpm }, now);
       if (ws && wk && riding && !ws.finished) {
         const pos = Math.floor(totalDurationS(wk.workout) - ws.totalRemainingS);

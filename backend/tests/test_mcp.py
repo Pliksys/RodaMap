@@ -334,3 +334,18 @@ def test_authorize_page_validates_client(client: TestClient) -> None:
     assert r.status_code == 200 and "Conectar Claude" in r.text and 'name="state" value="s"' in r.text
     r = client.get("/oauth/authorize", params={"client_id": client_id, "redirect_uri": "https://evil.example/cb"})
     assert r.status_code == 400
+
+
+def test_serie_con_registro_del_rodillo():
+    from mapride_backend.library import Library
+
+    samples = [
+        {"elapsedS": i, "powerW": 160, "speedMs": 8, "grade": 0.03, "eleM": 10, "distanceM": i * 8, "trainer": {"mode": "sim", "grade": 0.03, "rejected": 0}}
+        for i in range(10)
+    ]
+    out = Library._series(samples, 5)
+    assert out["columnas"][-4:] == ["rodillo_modo", "rodillo_pendiente_pct", "rodillo_erg_w", "rodillo_rechazos"]
+    assert out["filas"][0][-4:] == ["sim", 3.0, None, 0]
+    # Actividades antiguas, sin registro: las columnas de siempre.
+    old = Library._series([{k: v for k, v in s.items() if k != "trainer"} for s in samples], 5)
+    assert len(old["columnas"]) == 8
