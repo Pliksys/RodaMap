@@ -18,6 +18,10 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Actualizaciones en caliente** (EAS Update): las versiones que solo cambian la app por
+  dentro llegan solas al abrirla, sin pasar por TestFlight. Solo hará falta instalar una
+  build nueva cuando cambie algo nativo. Perfil muestra la fecha de la actualización.
+
 - **Entreno del día de Garmin con objetivos en vatios:** se tomaban como % de FTP
   (140 W salía como 140 % del FTP). Garmin los guarda en vatios: ahora se respetan.
   Arreglado en el servidor (backend 0.4.1); hay que volver a cargar el entreno.

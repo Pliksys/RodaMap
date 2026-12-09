@@ -85,6 +85,12 @@
         "projectId": "a8825462-49fe-487a-9003-b71afe957fdc"
       }
     },
-    "owner": "pliksys"
+    "owner": "pliksys",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/a8825462-49fe-487a-9003-b71afe957fdc"
+    }
   }
 }
