@@ -25,7 +25,7 @@ def test_repeticiones_y_objetivos():
                         "stepOrder": 2,
                         "numberOfIterations": 3,
                         "workoutSteps": [
-                            step(1, "interval", 480, {"targetValueOne": 88, "targetValueTwo": 94}),
+                            step(1, "interval", 480, {"targetValueOne": 88, "targetValueTwo": 94, "targetValueUnit": {"unitKey": "percent"}}),
                             step(2, "recovery", 120, {"targetValueOne": 150, "targetValueTwo": 170, "targetValueUnit": "watt"}),
                         ],
                     },
@@ -43,6 +43,12 @@ def test_repeticiones_y_objetivos():
     assert steps[1]["repeat"] == {"index": 1, "of": 3}
     assert steps[2]["target"] == {"kind": "watts", "start": 160, "end": 160} and steps[2]["intensity"] == "rest"
     assert steps[-1]["target"] == {"kind": "free"} and steps[-1]["intensity"] == "cooldown"
+
+
+def test_vatios_sin_unidad_son_vatios():
+    # Así guarda Garmin los entrenos en vatios (p. ej. los que crea Trainiq): sin unidad.
+    w = {"workoutSegments": [{"workoutSteps": [step(1, "warmup", 600, {"targetValueOne": 130.0, "targetValueTwo": 150.0, "targetValueUnit": None})]}]}
+    assert convert_workout(w)["steps"][0]["target"] == {"kind": "watts", "start": 140, "end": 140}
 
 
 def test_paso_sin_tiempo_tiene_duracion_por_defecto():

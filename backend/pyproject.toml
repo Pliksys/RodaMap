@@ -1,6 +1,6 @@
 [project]
 name = "mapride-backend"
-version = "0.4.0"
+version = "0.4.1"
 description = "Backend de MapRide: sincronización con Garmin Connect (subir actividades, recorridos, entreno del día)."
 requires-python = ">=3.12"
 dependencies = [
