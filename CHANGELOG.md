@@ -18,6 +18,8 @@ Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.9.0 — 2026-12-09
+
 - **Continuar una ruta si la app se cierra:** el progreso se guarda cada 30 s y al
   pasar a segundo plano. Al volver a abrir la app, si una ruta se quedó a medias, se
   ofrece **continuarla** en el mismo punto (tiempo, distancia y datos incluidos),
