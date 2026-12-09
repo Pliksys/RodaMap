@@ -19,9 +19,10 @@ import type { MapCamera, RideMapHandle, RideMapProps } from '../types';
 
 /** Modelo digital de elevación gratuito (AWS Terrain Tiles, formato Terrarium). */
 const DEM_TILES = ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'];
-// Vacío = colección sin elementos. Una LineString sin coordenadas no es GeoJSON
-// válido y MapLibre Native puede cerrar la app al recibirla.
-const EMPTY_LINES: FeatureCollection<LineString> = { type: 'FeatureCollection', features: [] };
+/** Color de lo ya recorrido (con algo de transparencia). */
+const DONE_COLOR = 'rgba(138,135,156,0.85)';
+// Vacío = colección sin elementos (una geometría sin coordenadas no es GeoJSON
+// válido y MapLibre Native puede cerrar la app al recibirla).
 const EMPTY_POINTS: FeatureCollection<Point> = { type: 'FeatureCollection', features: [] };
 
 /** Grosor de la línea según el zoom: fina de lejos y ancha de cerca (como un navegador). */
@@ -41,11 +42,15 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
   const mapRef = useRef<MapRef>(null);
   /** Estado del seguimiento (no provoca renders: lo lee setCamera a 10 Hz). */
   const follow = useRef({ on: true, zoomOffset: 0, northUp: false, snapBack: false });
+  const routeRef = useRef(route);
+  routeRef.current = route;
   const [rider, setRiderState] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
   const { mapStyle, maptilerKey, mapHillshade, mapGradeColors, mapPois, mapBuildings3d } = useSettings((s) => s.settings);
   const style = useMemo(() => resolveMapStyle(mapStyle, maptilerKey), [mapStyle, maptilerKey]);
   const padding = useMemo(() => ({ top: focusPadding.top, left: 0, right: 0, bottom: focusPadding.bottom }), [focusPadding.top, focusPadding.bottom]);
-  const [done, setDone] = useState<FeatureCollection<LineString>>(EMPTY_LINES);
+  // Fracción recorrida de la ruta: se pinta con un degradado sobre la misma línea
+  // (line-progress), sin mandar al mapa una geometría nueva que crece cada 15 m.
+  const [doneFrac, setDoneFrac] = useState(0);
   const [ghost, setGhost] = useState<FeatureCollection<Point>>(EMPTY_POINTS);
 
   useImperativeHandle(
@@ -88,12 +93,10 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
         follow.current.northUp = northUp;
         follow.current.snapBack = true;
       },
-      setProgress(coords) {
-        setDone(
-          coords.length >= 2
-            ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: coords } }] }
-            : EMPTY_LINES,
-        );
+      setProgress(positionM) {
+        const total = routeRef.current.totalDistanceM;
+        // Redondeo a 1/2000: menos cambios de estilo sin que se note.
+        setDoneFrac(total > 0 ? Math.round(Math.min(1, Math.max(0, positionM / total)) * 2000) / 2000 : 0);
       },
       setGhost(pos) {
         setGhost(
@@ -202,12 +205,18 @@ export const MapLibreRideMap = forwardRef<RideMapHandle, RideMapProps>(function 
           />
         </GeoJSONSource>
       )}
-      <GeoJSONSource id="route-done" data={done}>
+      <GeoJSONSource id="route-done" data={line} lineMetrics>
         <Layer
           id="route-done-line"
           type="line"
-          layout={{ 'line-join': 'round', 'line-cap': 'round' }}
-          paint={{ 'line-color': '#8a879c', 'line-width': width(5, 9, 21), 'line-opacity': 0.85 }}
+          layout={{ 'line-join': 'round', 'line-cap': 'butt', visibility: doneFrac > 0 ? 'visible' : 'none' }}
+          paint={{
+            'line-width': width(5, 9, 21),
+            'line-gradient':
+              doneFrac >= 1
+                ? ['step', ['line-progress'], DONE_COLOR, 2, DONE_COLOR]
+                : ['step', ['line-progress'], DONE_COLOR, Math.max(doneFrac, 0.0005), 'rgba(0,0,0,0)'],
+          }}
         />
       </GeoJSONSource>
       <GeoJSONSource id="km" data={markers}>

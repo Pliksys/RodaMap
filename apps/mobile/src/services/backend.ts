@@ -9,6 +9,15 @@ import type { WorkoutStep } from '@mapride/core';
 
 const TOKEN_KEY = 'mapride.backend.session';
 const TIMEOUT_MS = 25_000;
+/** Subir a Garmin tarda más: el servidor espera a que Garmin la acepte. */
+const UPLOAD_TIMEOUT_MS = 90_000;
+
+/** Bytes → base64 (por trozos, para no pasar miles de argumentos a fromCharCode). */
+export function bytesToBase64(bytes: Uint8Array): string {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
 
 export class BackendError extends Error {
   constructor(
@@ -38,9 +47,9 @@ export async function backendConfig(url: string): Promise<BackendConfig | null> 
   return u && token ? { url: u, token } : null;
 }
 
-async function call<T>(cfg: { url: string; token?: string }, path: string, init: RequestInit = {}): Promise<T> {
+async function call<T>(cfg: { url: string; token?: string }, path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`${cfg.url}${path}`, {
@@ -48,9 +57,12 @@ async function call<T>(cfg: { url: string; token?: string }, path: string, init:
       signal: ctrl.signal,
       headers: { ...(cfg.token ? { Authorization: `Bearer ${cfg.token}` } : {}), Accept: 'application/json', ...(init.headers ?? {}) },
     });
-  } catch {
+  } catch (e) {
+    if (ctrl.signal.aborted) throw new BackendError('El servidor tardó demasiado en responder. Inténtalo de nuevo.', 'timeout');
+    // El detalle (p. ej. «Network request failed») ayuda a saber qué ha pasado.
+    const why = e instanceof Error && e.message ? ` (${e.message})` : '';
     throw new BackendError(
-      'No se puede conectar con el servidor. ¿Estás en casa o con la VPN activa? ¿La dirección es correcta?',
+      `No se puede conectar con el servidor. ¿Estás en casa o con la VPN activa? ¿La dirección es correcta?${why}`,
       'network',
     );
   } finally {
@@ -167,14 +179,17 @@ export const backend = {
       body: JSON.stringify({ mfaSession, code }),
     }),
   garminLogout: (c: BackendConfig) => call<{ status: string }>(c, '/v1/garmin/session', { method: 'DELETE' }),
-  /** Sube un .fit (en un archivo local) con un identificador estable para no duplicar. */
-  uploadActivity: (c: BackendConfig, fileUri: string, fileName: string, externalId: string) => {
-    const form = new FormData();
-    // React Native: un archivo en FormData es {uri, name, type}.
-    form.append('file', { uri: fileUri, name: fileName, type: 'application/octet-stream' } as unknown as Blob);
-    form.append('externalId', externalId);
-    return call<UploadResult>(c, '/v1/garmin/activities', { method: 'POST', body: form });
-  },
+  /**
+   * Sube un .fit con un identificador estable para no duplicar. Va en base64 dentro
+   * de un JSON (como la sincronización): el FormData con {uri} de React Native no
+   * funciona con todos los fetch.
+   */
+  uploadActivity: (c: BackendConfig, fit: Uint8Array, externalId: string) =>
+    call<UploadResult>(c, '/v1/garmin/activities/fit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ externalId, fitBase64: bytesToBase64(fit) }),
+    }, UPLOAD_TIMEOUT_MS),
   syncPull: (c: BackendConfig, since: number) => call<SyncPage>(c, `/v1/sync?since=${since}`),
   syncPush: (c: BackendConfig, items: SyncItem[]) =>
     call<{ applied: number; rev: number }>(c, '/v1/sync', {

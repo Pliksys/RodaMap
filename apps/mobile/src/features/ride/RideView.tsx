@@ -70,7 +70,8 @@ import {
 } from './WorkoutHud';
 import { SimulatorPanel } from './SimulatorPanel';
 import { TrainerPanel } from './TrainerPanel';
-import { useRideSession } from './useRideSession';
+import { clearCheckpoint, type RideCheckpoint } from './checkpoint';
+import { useRideSession, type RidePersistence } from './useRideSession';
 
 /** Pantallas bajas en horizontal (móviles, iPhone): interfaz compacta. */
 const COMPACT_MAX_HEIGHT = 520;
@@ -82,9 +83,13 @@ interface RideViewProps {
   workout?: WorkoutRecord | null;
   /** Sólo entreno: sin mapa (la ruta es una recta llana virtual). */
   mapless?: boolean;
+  /** Id con el que se abrió la pantalla (para reabrirla al continuar). */
+  screenId?: string;
+  /** Progreso guardado con el que continuar tras un cierre de la app. */
+  resume?: RideCheckpoint | null;
 }
 
-export function RideView({ route, useSimulator, workout = null, mapless = false }: RideViewProps) {
+export function RideView({ route, useSimulator, workout = null, mapless = false, screenId, resume = null }: RideViewProps) {
   useKeepAwake();
   const db = useSQLiteContext();
   const settings = useSettings((s) => s.settings);
@@ -115,7 +120,24 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
       cancelled = true;
     };
   }, [db, route.id, route.data.totalDistanceM, workout, mapless]);
-  const session = useRideSession(route.data, settings, mapRef, useSimulator, workout, false, ghost);
+  const activityName = workout ? (mapless ? workout.name : `${workout.name} · ${route.name}`) : route.name;
+  const persist = useMemo<RidePersistence>(
+    () => ({
+      meta: {
+        screenId: screenId ?? route.id,
+        workoutId: workout?.id ?? null,
+        sim: useSimulator,
+        name: activityName,
+        routeId: mapless ? null : route.id,
+        workoutName: workout?.name ?? null,
+      },
+      resume,
+    }),
+    // El progreso a continuar solo cuenta al abrir la pantalla.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [],
+  );
+  const session = useRideSession(route.data, settings, mapRef, useSimulator, workout, false, ghost, persist);
   const trainerName = useDevices((d) => d.saved.trainer?.name);
   const { snapshot: s } = session;
   const [saving, setSaving] = useState(false);
@@ -149,6 +171,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const save = useCallback(async () => {
     const summary = session.engine.summary();
     if (summary.elapsedS < 5) {
+      clearCheckpoint();
       router.back();
       return;
     }
@@ -188,11 +211,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         {
           id,
           routeId: mapless ? null : route.id,
-          routeName: workout
-            ? mapless
-              ? workout.name
-              : `${workout.name} · ${route.name}`
-            : route.name,
+          routeName: activityName,
           startedAt: session.startedAt ?? Date.now(),
           workoutId: workout?.id ?? null,
           workoutName: workout?.name ?? null,
@@ -201,6 +220,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
         session.engine.getSamples(),
         useSettings.getState().settings.ftpW,
       );
+      clearCheckpoint();
       // upload=1: la pantalla de la actividad la sube a Garmin si está activado.
       router.replace({ pathname: '/activity/[id]', params: { id, upload: '1' } });
       const beaten = newRecords(bests, previous).filter((r) => r.previous != null);
@@ -229,6 +249,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
     db,
     route.id,
     route.name,
+    activityName,
     session.engine,
     session.startedAt,
     workout,
@@ -242,6 +263,7 @@ export function RideView({ route, useSimulator, workout = null, mapless = false 
   const discard = useCallback(() => {
     endedByUserRef.current = true;
     session.finish();
+    clearCheckpoint();
     router.back();
   }, [session]);
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 import { getRoute, type RouteRecord } from '../../db/routes';
 import { RideView } from '../../features/ride/RideView';
+import { readCheckpoint } from '../../features/ride/checkpoint';
 import { useDevices } from '../../state/devices';
 import { getWorkout, type WorkoutRecord } from '../../db/workouts';
 import { processRoute } from '@mapride/core';
@@ -37,7 +38,13 @@ function virtualFlatRoute(): RouteRecord {
 import { colors } from '../../theme';
 
 export default function RideScreen() {
-  const { id, sim, workout: workoutId } = useLocalSearchParams<{ id: string; sim?: string; workout?: string }>();
+  const { id, sim, workout: workoutId, resume } = useLocalSearchParams<{ id: string; sim?: string; workout?: string; resume?: string }>();
+  // Continuar una ruta que se cortó: el progreso guardado (solo si es de esta ruta).
+  const [checkpoint] = useState(() => {
+    if (resume !== '1') return null;
+    const c = readCheckpoint();
+    return c && c.screenId === id && (c.workoutId ?? undefined) === (workoutId || undefined) ? c : null;
+  });
   const [workout, setWorkout] = useState<WorkoutRecord | null | undefined>(workoutId ? undefined : null);
   const hasTrainer = useDevices((d) => d.saved.trainer != null);
   const db = useSQLiteContext();
@@ -64,6 +71,8 @@ export default function RideScreen() {
       useSimulator={sim === '1' || !hasTrainer}
       workout={workout}
       mapless={id === MAPLESS_ID}
+      screenId={id}
+      resume={checkpoint}
     />
   );
 }

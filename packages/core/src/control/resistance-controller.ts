@@ -47,6 +47,7 @@ export class ResistanceController {
   private readonly eps: number;
   private readonly keepAlive: number;
   private lastError: string | null = null;
+  private rejected = 0;
 
   constructor(
     private readonly trainer: TrainerControl,
@@ -60,6 +61,14 @@ export class ResistanceController {
 
   setSettings(s: ResistanceSettings): void {
     this.settings = s;
+  }
+
+  /**
+   * Lo último que el rodillo ha aceptado (para el registro de la actividad):
+   * modo, pendiente o vatios, y cuántas órdenes ha rechazado en total.
+   */
+  applied(): { mode: TrainerMode | null; rejected: number } {
+    return { mode: this.lastSent, rejected: this.rejected };
   }
 
   /** Último error del rodillo (para mostrarlo en la UI). */
@@ -119,6 +128,7 @@ export class ResistanceController {
         this.lastError = null;
       })
       .catch((e: unknown) => {
+        this.rejected += 1;
         this.lastError = e instanceof Error ? e.message : String(e);
       })
       .finally(() => {

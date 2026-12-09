@@ -1,7 +1,7 @@
 import { forwardRef, memo, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline, type MapType } from 'react-native-maps';
-import { gradeSegments, kmMarkers, type ProcessedRoute } from '@mapride/core';
+import { gradeSegments, kmMarkers, routeSlice, type ProcessedRoute } from '@mapride/core';
 import { useSettings, type MapStyleId } from '../../state/settings';
 import { colors } from '../../theme';
 import type { MapCamera, RideMapHandle, RideMapProps } from '../types';
@@ -80,6 +80,8 @@ export const AppleRideMap = forwardRef<RideMapHandle, RideMapProps>(function App
   const [ghost, setGhostState] = useState<LatLng | null>(null);
   const padding = useMemo(() => ({ top: focusPadding.top, left: 0, right: 0, bottom: focusPadding.bottom }), [focusPadding.top, focusPadding.bottom]);
 
+  const routeRef = useRef(route);
+  routeRef.current = route;
   useImperativeHandle(
     ref,
     () => ({
@@ -120,7 +122,8 @@ export const AppleRideMap = forwardRef<RideMapHandle, RideMapProps>(function App
         follow.current.northUp = northUp;
         follow.current.snapBack = true;
       },
-      setProgress(coords) {
+      setProgress(positionM) {
+        const coords = positionM > 1 ? routeSlice(routeRef.current, 0, positionM) : [];
         setDone(coords.length >= 2 ? coords.map(toLatLng) : []);
       },
       setGhost(pos) {

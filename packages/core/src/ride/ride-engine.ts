@@ -23,6 +23,55 @@ export interface RideEngineConfig {
   loop?: boolean;
 }
 
+export interface TrainerLog {
+  mode: 'sim' | 'erg' | null;
+  /** Pendiente aceptada por el rodillo (fracción), en simulación. */
+  grade?: number;
+  /** Vatios objetivo aceptados, en ERG. */
+  targetW?: number;
+  rejected: number;
+}
+
+/**
+ * Estado de una sesión a medias, serializable (JSON): se guarda cada pocos
+ * segundos para poder continuar la ruta si la app se cierra.
+ */
+export interface RideEngineState {
+  elapsedS: number;
+  positionM: number;
+  riddenM: number;
+  lap: number;
+  lapStartsS: number[];
+  ascentM: number;
+  samples: RideSample[];
+  nextSampleAtS: number;
+  energyJ: number;
+  maxPowerW: number;
+  hrSum: number;
+  hrTime: number;
+  maxHr: number;
+  cadSum: number;
+  cadTime: number;
+  loop: boolean;
+}
+
+/** Resumen de un estado guardado (para guardar la actividad sin reabrir la ruta). */
+export function summarizeRideState(
+  s: Pick<RideEngineState, 'elapsedS' | 'riddenM' | 'ascentM' | 'energyJ' | 'maxPowerW' | 'hrSum' | 'hrTime' | 'maxHr' | 'cadSum' | 'cadTime'>,
+): RideSummary {
+  return {
+    elapsedS: s.elapsedS,
+    distanceM: s.riddenM,
+    ascentM: s.ascentM,
+    avgPowerW: s.elapsedS > 0 ? s.energyJ / s.elapsedS : 0,
+    maxPowerW: s.maxPowerW,
+    avgSpeedMs: s.elapsedS > 0 ? s.riddenM / s.elapsedS : 0,
+    avgHeartRateBpm: s.hrTime > 0 ? s.hrSum / s.hrTime : null,
+    maxHeartRateBpm: s.hrTime > 0 ? s.maxHr : null,
+    avgCadenceRpm: s.cadTime > 0 ? s.cadSum / s.cadTime : null,
+  };
+}
+
 /** Muestra grabada (1 Hz por defecto); base del futuro .fit. */
 export interface RideSample {
   /** Tiempo en movimiento desde el inicio (s). */
@@ -39,6 +88,12 @@ export interface RideSample {
   cadenceRpm: number | null;
   heartRateBpm: number | null;
   grade: number;
+  /**
+   * Lo que el rodillo ha aceptado en ese momento (diagnóstico): pendiente en
+   * simulación (fracción) o vatios en ERG, y órdenes rechazadas acumuladas.
+   * Sin rodillo real, ausente.
+   */
+  trainer?: TrainerLog;
   /** Vuelta (1, 2, …). */
   lap: number;
 }
@@ -94,12 +149,13 @@ export class RideEngine {
   private riddenM = 0;
   private lap = 1;
   /** Tiempo en movimiento al inicio de cada vuelta. */
-  private readonly lapStartsS: number[] = [0];
+  private lapStartsS: number[] = [0];
   private speedMs = 0;
   private ascentM = 0;
   private routeState: RouteState;
   private lastReadings: SensorReadings = { powerW: null, cadenceRpm: null, heartRateBpm: null };
-  private readonly samples: RideSample[] = [];
+  private samples: RideSample[] = [];
+  private trainerLog: TrainerLog | null = null;
   private nextSampleAtS = 0;
 
   // Acumuladores para medias.
@@ -232,7 +288,58 @@ export class RideEngine {
       heartRateBpm: r.heartRateBpm,
       grade: this.routeState.grade,
       lap: this.lap,
+      ...(this.trainerLog ? { trainer: this.trainerLog } : {}),
     });
+  }
+
+  /** Estado para guardar (copia: no cambia aunque la sesión siga). */
+  exportState(): RideEngineState {
+    return {
+      elapsedS: this.elapsedS,
+      positionM: this.positionM,
+      riddenM: this.riddenM,
+      lap: this.lap,
+      lapStartsS: [...this.lapStartsS],
+      ascentM: this.ascentM,
+      samples: this.samples.slice(),
+      nextSampleAtS: this.nextSampleAtS,
+      energyJ: this.energyJ,
+      maxPowerW: this.maxPowerW,
+      hrSum: this.hrSum,
+      hrTime: this.hrTime,
+      maxHr: this.maxHr,
+      cadSum: this.cadSum,
+      cadTime: this.cadTime,
+      loop: this.cfg.loop,
+    };
+  }
+
+  /** Continúa una sesión guardada: queda en pausa en el mismo punto de la ruta. */
+  restore(s: RideEngineState): void {
+    this.elapsedS = s.elapsedS;
+    this.positionM = Math.min(Math.max(0, s.positionM), this.cfg.route.totalDistanceM);
+    this.riddenM = s.riddenM;
+    this.lap = s.lap;
+    this.lapStartsS = [...s.lapStartsS];
+    this.ascentM = s.ascentM;
+    this.samples = s.samples.slice();
+    this.nextSampleAtS = s.nextSampleAtS;
+    this.energyJ = s.energyJ;
+    this.maxPowerW = s.maxPowerW;
+    this.hrSum = s.hrSum;
+    this.hrTime = s.hrTime;
+    this.maxHr = s.maxHr;
+    this.cadSum = s.cadSum;
+    this.cadTime = s.cadTime;
+    this.cfg.loop = s.loop;
+    this.speedMs = 0;
+    this.routeState = routeStateAt(this.cfg.route, this.positionM);
+    this.status = this.elapsedS > 0 ? 'paused' : 'ready';
+  }
+
+  /** Estado del rodillo que se anota en las siguientes muestras (null: sin rodillo). */
+  setTrainerLog(log: TrainerLog | null): void {
+    this.trainerLog = log;
   }
 
   getSamples(): readonly RideSample[] {
@@ -254,17 +361,19 @@ export class RideEngine {
   }
 
   summary(): RideSummary {
-    return {
+    // Sin copiar las muestras: se llama a 10 Hz.
+    return summarizeRideState({
       elapsedS: this.elapsedS,
-      distanceM: this.riddenM,
+      riddenM: this.riddenM,
       ascentM: this.ascentM,
-      avgPowerW: this.elapsedS > 0 ? this.energyJ / this.elapsedS : 0,
+      energyJ: this.energyJ,
       maxPowerW: this.maxPowerW,
-      avgSpeedMs: this.elapsedS > 0 ? this.riddenM / this.elapsedS : 0,
-      avgHeartRateBpm: this.hrTime > 0 ? this.hrSum / this.hrTime : null,
-      maxHeartRateBpm: this.hrTime > 0 ? this.maxHr : null,
-      avgCadenceRpm: this.cadTime > 0 ? this.cadSum / this.cadTime : null,
-    };
+      hrSum: this.hrSum,
+      hrTime: this.hrTime,
+      maxHr: this.maxHr,
+      cadSum: this.cadSum,
+      cadTime: this.cadTime,
+    });
   }
 
   snapshot(): RideSnapshot {

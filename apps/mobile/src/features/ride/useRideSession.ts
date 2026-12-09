@@ -15,7 +15,6 @@ import {
   dynamicCameraTarget,
   ghostDistanceAt,
   positionAt,
-  routeSlice,
   type GhostTrack,
   totalDurationS,
   WorkoutEngine,
@@ -29,6 +28,7 @@ import type { TrainerDevice } from '../../ble/devices';
 import type { RideMapHandle } from '../../map/types';
 import { getTrainer, sensorHub, useDevices } from '../../state/devices';
 import { physicsFromSettings, resistanceFromSettings, type AppSettings } from '../../state/settings';
+import { writeCheckpoint, type RideCheckpoint } from './checkpoint';
 
 /** Frecuencia del bucle de simulación y de la cámara. */
 const TICK_MS = 100;
@@ -38,6 +38,17 @@ const UI_EVERY_N_TICKS = 2;
 const BEARING_TAU_S = 1.2;
 /** Suavizado del zoom y la inclinación de la cámara dinámica (s). */
 const CAMERA_TAU_S = 2.5;
+/** Cada cuánto se guarda el progreso por si la app se cierra (ms). */
+const CHECKPOINT_MS = 30_000;
+
+/** Lo fijo de una sesión para guardar su progreso (lo demás sale del motor). */
+export type CheckpointMeta = Pick<RideCheckpoint, 'screenId' | 'workoutId' | 'sim' | 'name' | 'routeId' | 'workoutName'>;
+
+export interface RidePersistence {
+  meta: CheckpointMeta;
+  /** Progreso guardado con el que continuar (null: empezar de cero). */
+  resume: RideCheckpoint | null;
+}
 
 export type TrainerControlMode = 'simulation' | 'erg';
 
@@ -103,16 +114,22 @@ export function useRideSession(
   loop = false,
   /** Fantasma: actividad anterior contra la que se compite. */
   ghost: GhostTrack | null = null,
+  /** Guardado del progreso para poder continuar tras un cierre de la app. */
+  persist: RidePersistence | null = null,
 ): RideSessionControls {
+  const resumeFrom = persist?.resume ?? null;
   const engine = useMemo(
-    () =>
-      new RideEngine({
+    () => {
+      const e = new RideEngine({
         route,
         physics: physicsFromSettings(settings),
         airDensityFromAltitude: settings.airDensityFromAltitude,
         temperatureC: settings.temperatureC,
         loop: loop || workoutDef != null,
-      }),
+      });
+      if (resumeFrom) e.restore(resumeFrom.engine);
+      return e;
+    },
     // La sesión se crea una vez por ruta; la física se fija al empezar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [route],
@@ -129,21 +146,30 @@ export function useRideSession(
   );
 
   const wk = useMemo(
-    () => (workoutDef ? new WorkoutEngine(workoutDef, settings.ftpW) : null),
+    () => {
+      if (!workoutDef) return null;
+      const w = new WorkoutEngine(workoutDef, settings.ftpW);
+      if (resumeFrom?.workout) w.restore(resumeFrom.workout);
+      return w;
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [workoutDef],
   );
-  const actualRef = useRef<(number | null)[]>(workoutDef ? new Array(Math.ceil(totalDurationS(workoutDef))).fill(null) : []);
+  const actualRef = useRef<(number | null)[]>(
+    workoutDef
+      ? Array.from({ length: Math.ceil(totalDurationS(workoutDef)) }, (_, i) => resumeFrom?.workoutActualW[i] ?? null)
+      : [],
+  );
   const [workoutState, setWorkoutState] = useState<WorkoutState | null>(() => wk?.state() ?? null);
-  const [pauseReason, setPauseReason] = useState<'user' | 'auto' | null>(null);
+  const [pauseReason, setPauseReason] = useState<'user' | 'auto' | null>(resumeFrom ? 'user' : null);
   const [loopState, setLoopState] = useState(engine.isLoop());
   const autoRef = useRef(new AutoPauseController());
 
   const [snapshot, setSnapshot] = useState<RideSnapshot>(() => engine.snapshot());
   const [simProfile, setSimProfileState] = useState<SimulatedRiderProfile>(simTrainer.getProfile());
-  const [startedAt, setStartedAt] = useState<number | null>(null);
-  const [mode, setMode] = useState<TrainerControlMode>('simulation');
-  const [ergTargetW, setErgTarget] = useState(() => Math.round(settings.ftpW * 0.65));
+  const [startedAt, setStartedAt] = useState<number | null>(resumeFrom?.startedAt ?? null);
+  const [mode, setMode] = useState<TrainerControlMode>(resumeFrom?.mode ?? 'simulation');
+  const [ergTargetW, setErgTarget] = useState(() => resumeFrom?.ergTargetW ?? Math.round(settings.ftpW * 0.65));
   const [trainer, setTrainerStatus] = useState<TrainerStatus>(() => ({
     source: useSimulator ? 'simulator' : 'waiting',
     name: null,
@@ -254,6 +280,18 @@ export function useRideSession(
         }
       }
 
+      // Registro en la actividad de lo que el rodillo ha aceptado (diagnóstico).
+      const applied = device && controllerRef.current?.device === device ? controllerRef.current.ctrl.applied() : null;
+      engine.setTrainerLog(
+        applied
+          ? {
+              mode: applied.mode?.kind === 'simulation' ? 'sim' : applied.mode?.kind === 'erg' ? 'erg' : null,
+              ...(applied.mode?.kind === 'simulation' ? { grade: Math.round(applied.mode.grade * 10000) / 10000 } : {}),
+              ...(applied.mode?.kind === 'erg' ? { targetW: applied.mode.targetPowerW } : {}),
+              rejected: applied.rejected,
+            }
+          : null,
+      );
       const snap = engine.tick(dt, { powerW, cadenceRpm, heartRateBpm }, now);
       if (ws && wk && riding && !ws.finished) {
         const pos = Math.floor(totalDurationS(wk.workout) - ws.totalRemainingS);
@@ -294,7 +332,7 @@ export function useRideSession(
       const pr = progressRef.current;
       if (Math.abs(snap.positionM - pr.pos) >= 15 || snap.lap !== pr.lap) {
         progressRef.current = { pos: snap.positionM, lap: snap.lap };
-        mapRef.current?.setProgress(snap.positionM > 1 ? routeSlice(route, 0, snap.positionM) : []);
+        mapRef.current?.setProgress(snap.positionM);
       }
 
       n += 1;
@@ -333,6 +371,30 @@ export function useRideSession(
     [],
   );
 
+  // Progreso guardado: cada 30 s y al pasar a segundo plano (iOS puede cerrar la app).
+  const persistRef = useRef({ startedAt, mode, ergTargetW, meta: persist?.meta });
+  persistRef.current = { startedAt, mode, ergTargetW, meta: persist?.meta };
+  const saveProgress = useCallback(() => {
+    const p = persistRef.current;
+    const st = engine.getStatus();
+    if (!p.meta || (st !== 'riding' && st !== 'paused')) return;
+    writeCheckpoint({
+      v: 1,
+      ...p.meta,
+      startedAt: p.startedAt ?? Date.now(),
+      savedAt: Date.now(),
+      engine: engine.exportState(),
+      workout: wk?.exportState() ?? null,
+      workoutActualW: actualRef.current.slice(),
+      mode: p.mode,
+      ergTargetW: p.ergTargetW,
+    });
+  }, [engine, wk]);
+  useEffect(() => {
+    const id = setInterval(saveProgress, CHECKPOINT_MS);
+    return () => clearInterval(id);
+  }, [saveProgress]);
+
   // Pausa automática si la app pasa a segundo plano.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
@@ -340,9 +402,10 @@ export function useRideSession(
         engine.pause();
         setPauseReason('user');
       }
+      if (state !== 'active') saveProgress();
     });
     return () => sub.remove();
-  }, [engine]);
+  }, [engine, saveProgress]);
 
   const start = useCallback(() => {
     engine.start();
