@@ -5,6 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Share, StyleSheet } from 'react-native';
 import { LoadingScreen } from '../brand/LoadingScreen';
+import { RideRecovery } from '../features/ride/RideRecovery';
 import { formatError, installGlobalErrorHandler, takeLastError } from '../diagnostics/errors';
 import { ErrorScreen } from '../diagnostics/ErrorScreen';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -119,6 +120,7 @@ export default function RootLayout() {
             <Stack.Screen name="personalizacion" options={{ title: 'Personalización' }} />
           </Stack>
           <AuthGate />
+          <RideRecovery />
         </SQLiteProvider>
       </Suspense>
       <LoadingOverlay ready={dbReady} />

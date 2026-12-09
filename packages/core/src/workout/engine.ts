@@ -20,6 +20,13 @@ export interface WorkoutState {
 
 const MESSAGE_SHOW_S = 10;
 
+/** Estado guardable del reproductor (para continuar tras un cierre de la app). */
+export interface WorkoutEngineState {
+  elapsed: number;
+  skipped: number;
+  intensity: number;
+}
+
 /**
  * Reproductor de un entreno: avanza con `tick(dt)` sólo cuando se le pide
  * (la sesión no lo avanza en pausa), permite saltar pasos y ajustar la
@@ -44,6 +51,16 @@ export class WorkoutEngine {
       return st;
     });
     this.total = totalDurationS(workout);
+  }
+
+  exportState(): WorkoutEngineState {
+    return { elapsed: this.elapsed, skipped: this.skipped, intensity: this.intensity };
+  }
+
+  restore(s: WorkoutEngineState): void {
+    this.elapsed = Math.max(0, s.elapsed);
+    this.skipped = Math.max(0, s.skipped);
+    this.intensity = Math.min(1.5, Math.max(0.5, s.intensity));
   }
 
   setFtp(ftpW: number): void {
