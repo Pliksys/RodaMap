@@ -19,10 +19,14 @@ on:
         type: boolean
         default: false
 
+# Repo público: todo en runners de GitHub (gratis), nada en los del clúster, y permisos
+# mínimos (los jobs que publican piden los suyos).
+permissions:
+  contents: read
+
 jobs:
   apk:
-    # Runner del clúster con el Android SDK (imagen actions-runner-android de Pliksys/docker)
-    runs-on: skynet-android
+    runs-on: ubuntu-latest   # trae el Android SDK
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4

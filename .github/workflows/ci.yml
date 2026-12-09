@@ -5,9 +5,14 @@ on:
     branches: [master, main, 'claude/**']
   pull_request:
 
+# Repo público: todo en runners de GitHub (gratis), nada en los del clúster, y permisos
+# mínimos (los jobs que publican piden los suyos).
+permissions:
+  contents: read
+
 jobs:
   test:
-    runs-on: skynet   # runners del clúster (ARC)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
