@@ -39,6 +39,8 @@ export interface AppSettings {
   autoStart: boolean;
   /** Segundos sin potencia para la pausa automática (0 = desactivada). */
   autoPauseSeconds: number;
+  /** Vuelta automática cada tantos km (0 = desactivada: vueltas del circuito). */
+  autoLapKm: number;
   /** Color del maillot del ciclista en el mapa. */
   jerseyColor: string;
   /** Método de las zonas de pulso: % FC máxima o Karvonen (reserva). */
@@ -75,7 +77,7 @@ export interface AppSettings {
   awardsSeenAt: number;
 }
 
-export type RideField = 'speed' | 'hr' | 'cadence' | 'avgPower' | 'maxPower' | 'wkg' | 'kj' | 'avgSpeed' | 'distance';
+export type RideField = 'speed' | 'hr' | 'cadence' | 'avgPower' | 'maxPower' | 'wkg' | 'kj' | 'avgSpeed' | 'distance' | 'lapTime';
 
 export const RIDE_FIELD_LABELS: Record<RideField, string> = {
   speed: 'Velocidad',
@@ -87,6 +89,7 @@ export const RIDE_FIELD_LABELS: Record<RideField, string> = {
   kj: 'Trabajo (kJ ≈ kcal)',
   avgSpeed: 'Velocidad media',
   distance: 'Distancia',
+  lapTime: 'Tiempo de vuelta',
 };
 
 export interface AvatarConfig {
@@ -133,6 +136,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   smoothPower: true,
   autoStart: true,
   autoPauseSeconds: 10,
+  autoLapKm: 0,
   jerseyColor: '#ff7a1a',
   hrZoneMethod: 'max',
   mapHillshade: true,

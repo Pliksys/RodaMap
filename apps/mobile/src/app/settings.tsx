@@ -12,6 +12,8 @@ type NumericKey = {
   [K in keyof AppSettings]: AppSettings[K] extends number ? K : never;
 }[keyof AppSettings];
 
+const AUTO_LAP_KM = [0, 1, 2, 5, 10] as const;
+
 export default function SettingsScreen() {
   const db = useSQLiteContext();
   const { settings, update } = useSettings();
@@ -149,6 +151,20 @@ export default function SettingsScreen() {
             </View>
             <NumberField label="Pausa automática tras" unit="s" k="autoPauseSeconds" min={0} max={120} integer set={set} s={settings}
               hint="Segundos sin potencia (0 = desactivada). También se pausa si la velocidad llega a 0. Se reanuda al pedalear. Sólo con rodillo real." />
+            <View style={styles.row}>
+              <Text style={styles.label}>Vuelta automática</Text>
+              <View style={styles.segment}>
+                {AUTO_LAP_KM.map((km) => (
+                  <Pressable key={km} onPress={() => set({ autoLapKm: km })} style={[styles.segmentItem, settings.autoLapKm === km && styles.segmentActive]}>
+                    <Text style={styles.segmentText}>{km === 0 ? 'No' : `${km} km`}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            </View>
+            <Text style={styles.hint}>
+              Como el auto lap de Garmin: cada tantos km se cierra una vuelta, sale un aviso con su tiempo y queda como vuelta
+              en el .fit. Sin ella, las vueltas son las del circuito.
+            </Text>
           </Section>
           <Section title="Simulador (sin rodillo)">
             <NumberField label="Potencia inicial" unit="W" k="simDefaultPowerW" min={0} max={1000} integer set={set} s={settings} />

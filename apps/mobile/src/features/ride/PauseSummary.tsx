@@ -18,7 +18,7 @@ export const PauseSummary = memo(function PauseSummary({ engine, reason, autoRes
   const power = engine.getSamples().map((x) => x.powerW);
   const np = normalizedPower(power);
   const kj = workKj(power);
-  const lap = engine.snapshot().lap;
+  const lap = engine.snapshot().split;
   const r = (v: number | null, u: string) => (v == null ? '—' : `${Math.round(v)} ${u}`);
   return (
     <View style={styles.backdrop} pointerEvents="box-none">

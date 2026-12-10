@@ -21,6 +21,22 @@ export interface RideEngineConfig {
    * (la sesión no termina sola). Sin `loop`, la sesión termina en meta.
    */
   loop?: boolean;
+  /**
+   * Vuelta automática cada tantos metros (como el auto lap de Garmin). Sin
+   * ella (0 o null), las vueltas son las del circuito.
+   */
+  autoLapM?: number | null;
+}
+
+/** Vuelta terminada (para el aviso en pantalla y los laps del .fit). */
+export interface SplitInfo {
+  /** Número de vuelta (1, 2, …). */
+  index: number;
+  /** Duración de la vuelta (s en movimiento). */
+  timeS: number;
+  distanceM: number;
+  avgPowerW: number;
+  avgSpeedMs: number;
 }
 
 export interface TrainerLog {
@@ -53,6 +69,12 @@ export interface RideEngineState {
   cadSum: number;
   cadTime: number;
   loop: boolean;
+  /** Vuelta en curso (auto lap o circuito); ausente en guardados antiguos. */
+  split?: number;
+  splitStartS?: number;
+  splitStartM?: number;
+  splitStartEnergyJ?: number;
+  lastSplit?: SplitInfo | null;
 }
 
 /** Resumen de un estado guardado (para guardar la actividad sin reabrir la ruta). */
@@ -94,8 +116,13 @@ export interface RideSample {
    * Sin rodillo real, ausente.
    */
   trainer?: TrainerLog;
-  /** Vuelta (1, 2, …). */
+  /** Vuelta del circuito (1, 2, …). */
   lap: number;
+  /**
+   * Vuelta del .fit (1, 2, …): la automática por distancia o, sin ella, la del
+   * circuito. Ausente en actividades antiguas (entonces vale `lap`).
+   */
+  split?: number;
 }
 
 export interface RideSnapshot {
@@ -105,8 +132,14 @@ export interface RideSnapshot {
   distanceM: number;
   /** Posición sobre la ruta (m). */
   positionM: number;
-  /** Vuelta actual (1, 2, …). */
+  /** Vuelta actual del circuito (1, 2, …). */
   lap: number;
+  /** Vuelta actual (auto lap o circuito) y lo que lleva. */
+  split: number;
+  splitElapsedS: number;
+  splitDistanceM: number;
+  /** Última vuelta terminada (null: ninguna aún). */
+  lastSplit: SplitInfo | null;
   /** Distancia hasta el final de la ruta (o de la vuelta, en circuito). */
   remainingM: number;
   /** Avance en la ruta o en la vuelta actual (0–1). */
@@ -140,7 +173,8 @@ export interface RideSummary {
  * desde un bucle externo (10 Hz en la app). No sabe nada de BLE ni de UI.
  */
 export class RideEngine {
-  private readonly cfg: Required<Omit<RideEngineConfig, 'startDistanceM'>>;
+  private readonly cfg: Required<Omit<RideEngineConfig, 'startDistanceM' | 'autoLapM'>>;
+  private autoLapM: number | null;
   private status: RideStatus = 'ready';
   private elapsedS = 0;
   /** Posición sobre la ruta. */
@@ -150,6 +184,11 @@ export class RideEngine {
   private lap = 1;
   /** Tiempo en movimiento al inicio de cada vuelta. */
   private lapStartsS: number[] = [0];
+  private split = 1;
+  private splitStartS = 0;
+  private splitStartM = 0;
+  private splitStartEnergyJ = 0;
+  private lastSplit: SplitInfo | null = null;
   private speedMs = 0;
   private ascentM = 0;
   private routeState: RouteState;
@@ -175,6 +214,7 @@ export class RideEngine {
       loop: false,
       ...config,
     };
+    this.autoLapM = config.autoLapM && config.autoLapM > 0 ? config.autoLapM : null;
     this.positionM = Math.min(Math.max(0, config.startDistanceM ?? 0), config.route.totalDistanceM);
     this.routeState = routeStateAt(config.route, this.positionM);
   }
@@ -264,6 +304,13 @@ export class RideEngine {
       this.cadTime += dtS;
     }
 
+    // Vueltas: por distancia con auto lap; si no, al dar la vuelta al circuito.
+    if (this.autoLapM) {
+      while (this.riddenM >= this.splitStartM + this.autoLapM) this.closeSplit(this.splitStartM + this.autoLapM);
+    } else if (wrapped) {
+      this.closeSplit(this.riddenM);
+    }
+
     while (this.elapsedS + 1e-9 >= this.nextSampleAtS) {
       this.record(nowMs);
       this.nextSampleAtS += this.cfg.recordIntervalS;
@@ -288,8 +335,31 @@ export class RideEngine {
       heartRateBpm: r.heartRateBpm,
       grade: this.routeState.grade,
       lap: this.lap,
+      split: this.split,
       ...(this.trainerLog ? { trainer: this.trainerLog } : {}),
     });
+  }
+
+  /** Cierra la vuelta en curso; la siguiente empieza en `atM` (distancia recorrida). */
+  private closeSplit(atM: number): void {
+    const timeS = this.elapsedS - this.splitStartS;
+    const distanceM = atM - this.splitStartM;
+    this.lastSplit = {
+      index: this.split,
+      timeS,
+      distanceM,
+      avgPowerW: timeS > 0 ? (this.energyJ - this.splitStartEnergyJ) / timeS : 0,
+      avgSpeedMs: timeS > 0 ? distanceM / timeS : 0,
+    };
+    this.split += 1;
+    this.splitStartS = this.elapsedS;
+    this.splitStartM = atM;
+    this.splitStartEnergyJ = this.energyJ;
+  }
+
+  /** Cambia la vuelta automática (metros; 0 o null = vueltas del circuito). */
+  setAutoLap(m: number | null): void {
+    this.autoLapM = m && m > 0 ? m : null;
   }
 
   /** Estado para guardar (copia: no cambia aunque la sesión siga). */
@@ -311,6 +381,11 @@ export class RideEngine {
       cadSum: this.cadSum,
       cadTime: this.cadTime,
       loop: this.cfg.loop,
+      split: this.split,
+      splitStartS: this.splitStartS,
+      splitStartM: this.splitStartM,
+      splitStartEnergyJ: this.splitStartEnergyJ,
+      lastSplit: this.lastSplit,
     };
   }
 
@@ -332,6 +407,13 @@ export class RideEngine {
     this.cadSum = s.cadSum;
     this.cadTime = s.cadTime;
     this.cfg.loop = s.loop;
+    // Guardados de antes de las vueltas automáticas: la vuelta es la del circuito.
+    this.split = s.split ?? s.lap;
+    this.splitStartS = s.splitStartS ?? s.lapStartsS.at(-1) ?? 0;
+    this.splitStartM = s.splitStartM ?? s.samples.find((x) => x.lap === s.lap)?.distanceM ?? 0;
+    this.splitStartEnergyJ =
+      s.splitStartEnergyJ ?? (s.elapsedS > 0 ? (s.energyJ * this.splitStartS) / s.elapsedS : 0);
+    this.lastSplit = s.lastSplit ?? null;
     this.speedMs = 0;
     this.routeState = routeStateAt(this.cfg.route, this.positionM);
     this.status = this.elapsedS > 0 ? 'paused' : 'ready';
@@ -385,6 +467,10 @@ export class RideEngine {
       distanceM: this.riddenM,
       positionM: this.positionM,
       lap: this.lap,
+      split: this.split,
+      splitElapsedS: this.elapsedS - this.splitStartS,
+      splitDistanceM: this.riddenM - this.splitStartM,
+      lastSplit: this.lastSplit,
       remainingM: Math.max(0, total - this.positionM),
       progress: total > 0 ? this.positionM / total : 0,
       speedMs: this.speedMs,

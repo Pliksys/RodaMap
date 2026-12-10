@@ -31,6 +31,11 @@ class NotFound(LookupError):
     pass
 
 
+def _split(s: dict[str, Any]) -> int:
+    """Vuelta de una muestra: la automática por distancia (`split`) o la del circuito (`lap`)."""
+    return int(s.get("split") or s.get("lap") or 1)
+
+
 def _loads(value: Any) -> Any:
     """Columnas JSON guardadas como texto en la app."""
     if isinstance(value, str):
@@ -226,7 +231,7 @@ class Library:
         samples = _loads(a.get("samples")) or []
         out: dict[str, Any] = {"resumen": summary}
         if samples:
-            out["vueltas"] = self._laps(samples) if len({s.get("lap", 1) for s in samples}) > 1 else None
+            out["vueltas"] = self._laps(samples) if len({_split(s) for s in samples}) > 1 else None
             out["zonas_potencia"] = self._power_zones(samples, self.ftp(user_id))
             if a.get("workout_id"):
                 out["bloques"] = self._workout_blocks(user_id, a["workout_id"], samples)
@@ -251,11 +256,15 @@ class Library:
     def _laps(self, samples: list[dict[str, Any]]) -> list[dict[str, Any]]:
         laps: dict[int, list[dict[str, Any]]] = {}
         for s in samples:
-            laps.setdefault(int(s.get("lap", 1)), []).append(s)
+            laps.setdefault(_split(s), []).append(s)
         out = []
+        prev: dict[str, Any] | None = None
         for n, chunk in sorted(laps.items()):
-            t0, t1 = chunk[0].get("elapsedS", 0), chunk[-1].get("elapsedS", 0)
-            d0, d1 = chunk[0].get("distanceM", 0), chunk[-1].get("distanceM", 0)
+            # Cada vuelta empieza donde terminó la anterior (como en el .fit).
+            first = prev or chunk[0]
+            prev = chunk[-1]
+            t0, t1 = first.get("elapsedS", 0), chunk[-1].get("elapsedS", 0)
+            d0, d1 = first.get("distanceM", 0), chunk[-1].get("distanceM", 0)
             out.append({"vuelta": n, "duracion_min": _r((t1 - t0) / 60, 1), "distancia_km": _r((d1 - d0) / 1000, 2), **self._stats(chunk)})
         return out
 

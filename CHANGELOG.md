@@ -24,6 +24,15 @@ Run workflow**. Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+- **Vueltas automáticas** (Ajustes → Sesión → *Vuelta automática*: 1, 2, 5 o 10 km),
+  como el auto lap de Garmin. Al cerrar cada vuelta sube un aviso en el centro de la
+  pantalla, sobre un halo difuminado que deja ver el mapa: número de vuelta, tiempo,
+  distancia, potencia y velocidad media, y lo que has ganado o perdido respecto a la
+  anterior. Desaparece a los pocos segundos. Las vueltas quedan en el .fit (Garmin
+  las muestra como laps), en el detalle de la actividad y en el conector de Claude
+  (servidor 0.5.1). Nuevo dato para el panel: *Tiempo de vuelta*. Sin vuelta
+  automática, las vueltas siguen siendo las del circuito.
+
 - **Versiones sin pasar por el Mac cuando se puede:** la decisión de publicar en caliente
   ahora tiene en cuenta también las builds hechas en el Mac de GitHub (antes solo las de
   Expo, así que siempre se compilaba). Y la versión se publica al fusionar el PR que la

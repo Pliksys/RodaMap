@@ -349,3 +349,16 @@ def test_serie_con_registro_del_rodillo():
     # Actividades antiguas, sin registro: las columnas de siempre.
     old = Library._series([{k: v for k, v in s.items() if k != "trainer"} for s in samples], 5)
     assert len(old["columnas"]) == 8
+
+
+def test_vueltas_automaticas():
+    from mapride_backend.library import Library
+
+    # 3 vueltas de 1 km (auto lap) en la misma pasada del circuito.
+    samples = [{"elapsedS": i, "powerW": 200, "distanceM": i * 10, "lap": 1, "split": i // 100 + 1} for i in range(300)]
+    laps = Library._laps(Library.__new__(Library), samples)
+    assert [l["vuelta"] for l in laps] == [1, 2, 3]
+    assert laps[1]["distancia_km"] == 1.0
+    # Actividades antiguas: las vueltas del circuito.
+    old = [{k: v for k, v in s.items() if k != "split"} for s in samples]
+    assert len(Library._laps(Library.__new__(Library), old)) == 1

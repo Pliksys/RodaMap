@@ -11,6 +11,7 @@ import {
   normalizedPower,
   powerZoneOf,
   powerZones,
+  splitsFromSamples,
   timeInZones,
   trainingStressScore,
   workKj,
@@ -51,6 +52,7 @@ export default function ActivityScreen() {
     });
   }, [db, a?.routeId, a?.distanceM]);
   // Sin ruta (entreno sin mapa) las posiciones son virtuales: no hay mapa.
+  const splits = useMemo(() => (a ? splitsFromSamples(a.samples) : []), [a]);
   const track = useMemo(() => (a?.routeId ? activityTrack(a.samples) : null), [a]);
 
   if (!a) return null;
@@ -121,6 +123,25 @@ export default function ActivityScreen() {
         <ZoneBars title="Tiempo en zonas de potencia" zones={powerZones(ftpW)} seconds={powerTime} />
         <ZoneBars title="Tiempo en zonas de pulso" zones={hrZones(hrP)} seconds={hrTime} />
       </View>
+      {splits.length > 1 && (
+        <View style={styles.laps}>
+          <Text style={styles.statLabel}>Vueltas</Text>
+          <View style={[styles.lapRow, styles.lapHead]}>
+            {['#', 'Tiempo', 'Distancia', 'Potencia', 'Velocidad'].map((h) => (
+              <Text key={h} style={[styles.lapCell, styles.lapHeadText]}>{h}</Text>
+            ))}
+          </View>
+          {splits.map((l) => (
+            <View key={l.index} style={styles.lapRow}>
+              <Text style={styles.lapCell}>{l.index}</Text>
+              <Text style={styles.lapCell}>{formatDuration(l.timeS)}</Text>
+              <Text style={styles.lapCell}>{(l.distanceM / 1000).toFixed(2).replace('.', ',')} km</Text>
+              <Text style={[styles.lapCell, { color: colors.power }]}>{Math.round(l.avgPowerW)} W</Text>
+              <Text style={styles.lapCell}>{msToKmh(l.avgSpeedMs).toFixed(1).replace('.', ',')} km/h</Text>
+            </View>
+          ))}
+        </View>
+      )}
       <GarminSyncRow activityId={a.id} auto={upload === '1'} />
       <Text style={styles.dim}>
         También puedes exportar el .fit para subirlo a mano a Strava, TrainingPeaks u otras apps (se importa como ciclismo
@@ -154,4 +175,9 @@ const styles = StyleSheet.create({
   statLabel: { color: colors.textDim, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
   statValue: { color: colors.text, fontSize: 20, fontWeight: '700' },
   actions: { flexDirection: 'row', gap: 12 },
+  laps: { backgroundColor: colors.surface, borderRadius: 10, padding: 12, gap: 2 },
+  lapRow: { flexDirection: 'row', paddingVertical: 5 },
+  lapHead: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  lapHeadText: { color: colors.textDim, fontSize: 11, fontWeight: '600' },
+  lapCell: { flex: 1, color: colors.text, fontSize: 14, fontVariant: ['tabular-nums'] },
 });

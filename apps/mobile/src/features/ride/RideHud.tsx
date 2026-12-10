@@ -100,6 +100,8 @@ function fieldValue(f: RideField, s: RideSnapshot, massKg: number, hr: HrProfile
       return { value: comma(msToKmh(s.avgSpeedMs)), unit: 'km/h' };
     case 'distance':
       return { value: comma(s.distanceM / 1000, 2), unit: 'km' };
+    case 'lapTime':
+      return { value: formatDuration(s.splitElapsedS), unit: `v${s.split}` };
   }
 }
 
