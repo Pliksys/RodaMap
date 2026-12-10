@@ -66,6 +66,7 @@ jobs:
     outputs:
       mode: ${{ steps.mode.outputs.mode }}
       runtime: ${{ steps.mode.outputs.runtime }}
+      runtime: ${{ steps.mode.outputs.runtime }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -94,7 +95,14 @@ jobs:
           echo "Huella nativa (runtimeVersion): $RV"
           echo "runtime=$RV" >> "$GITHUB_OUTPUT"
           # Builds hechas en Expo…
-          N=$(eas build:list --platform ios --runtime-version "$RV" --status finished --limit 1 --json --non-interactive | jq length)
+          # Las builds hechas en el Mac de GitHub (eas build --local) no quedan en EAS: al
+          # terminar bien, el job ios deja la etiqueta ios-runtime-<huella>.
+          if git ls-remote --exit-code --tags origin "refs/tags/ios-runtime-$RV" >/dev/null 2>&1; then
+            N=1
+          else
+            N=$(eas build:list --platform ios --runtime-version "$RV" --status finished --limit 1 --json --non-interactive | jq length)
+          fi
+          echo "runtime=$RV" >> "$GITHUB_OUTPUT"
           # …y en el Mac de GitHub (artefacto que deja cada build enviada a TestFlight).
           G=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=ios-build-$RV" --jq .total_count)
           echo "Builds con esta huella: Expo $N, Mac de GitHub $G"
@@ -153,6 +161,8 @@ jobs:
   ios:
     needs: decide
     if: needs.decide.outputs.mode == 'build'
+    permissions:
+      contents: write   # etiqueta ios-runtime-<huella> al terminar
     # En un Mac de GitHub para la compilación local (gratis: el repo es público); si compila
     # Expo, en Linux.
     runs-on: ${{ (inputs.builder || 'github') == 'github' && !inputs.setup_credentials && 'macos-latest' || 'ubuntu-latest' }}
@@ -261,3 +271,9 @@ jobs:
           path: ${{ runner.temp }}/ios-build.json
           retention-days: 90
           overwrite: true
+      - name: Marcar la huella nativa compilada (para las actualizaciones en caliente)
+        if: ${{ success() && !inputs.setup_credentials }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RV: ${{ needs.decide.outputs.runtime }}
+        run: gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/ios-runtime-$RV" -f sha="$(git rev-parse HEAD)" >/dev/null || echo "La etiqueta ya existía"
