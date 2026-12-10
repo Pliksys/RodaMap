@@ -24,6 +24,8 @@ Run workflow**. Cada PR añade sus cambios en "Sin publicar".
 
 ## [Sin publicar]
 
+## 0.10.0 — 2026-12-10
+
 - **Vueltas automáticas** (Ajustes → Sesión → *Vuelta automática*: 1, 2, 5 o 10 km),
   como el auto lap de Garmin. Al cerrar cada vuelta sube un aviso en el centro de la
   pantalla, sobre un halo difuminado que deja ver el mapa: número de vuelta, tiempo,
