@@ -59,6 +59,7 @@ import {
   type MenuAction,
 } from './RideHud';
 import { PauseSummary } from './PauseSummary';
+import { LapToast } from './LapToast';
 import { SideScene } from './SideScene';
 import {
   stepInfo,
@@ -678,6 +679,8 @@ export function RideView({ route, useSimulator, workout = null, mapless = false,
           />
         </View>
       )}
+
+      <LapToast split={s.lastSplit} compact={compact} />
 
       {s.status === 'paused' && (
         <PauseSummary

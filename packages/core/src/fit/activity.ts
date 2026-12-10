@@ -162,11 +162,11 @@ export function encodeActivityFit(input: FitActivityInput): Uint8Array {
 
   put(M.EVENT, { timestamp: end, event: 'timer', eventType: 'stopAll', eventGroup: 0 });
 
-  // Una vuelta del circuito = un lap.
+  // Un lap por vuelta: la automática por distancia o, sin ella, la del circuito.
   const lapGroups: RideSample[][] = [];
   for (const s of samples) {
     const last = lapGroups.at(-1);
-    if (!last || last[0]!.lap !== s.lap) lapGroups.push([s]);
+    if (!last || (last[0]!.split ?? last[0]!.lap) !== (s.split ?? s.lap)) lapGroups.push([s]);
     else last.push(s);
   }
   lapGroups.forEach((group, i) => {

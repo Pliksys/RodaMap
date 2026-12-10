@@ -126,6 +126,7 @@ export function useRideSession(
         airDensityFromAltitude: settings.airDensityFromAltitude,
         temperatureC: settings.temperatureC,
         loop: loop || workoutDef != null,
+        autoLapM: settings.autoLapKm * 1000,
       });
       if (resumeFrom) e.restore(resumeFrom.engine);
       return e;
@@ -210,6 +211,8 @@ export function useRideSession(
       const { mode: m, ergTargetW: erg, settings: st, ghost: gh } = live.current;
       const status = engine.getStatus();
       const riding = status === 'riding';
+      // Se puede cambiar en Ajustes a mitad de la ruta.
+      engine.setAutoLap(st.autoLapKm * 1000);
 
       // --- Entreno: sólo avanza mientras se rueda; al terminar, vuelve a modo pendiente.
       const ws = wk ? (riding ? wk.tick(dt) : wk.state()) : null;
